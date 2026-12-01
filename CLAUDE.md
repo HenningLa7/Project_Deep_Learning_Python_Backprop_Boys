@@ -129,4 +129,12 @@ Keep this section in sync with the repository.
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `Zhang et al 2026.pdf` | Original dataset paper |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
-| `data/` | Dataset (git-ignored, local only; agents never open it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md` |
+| `data/` | Dataset (git-ignored, local only; agents never open it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
+| `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
+
+## Dependencies
+
+| Scope | Packages |
+|---|---|
+| Analysis and models | Python standard library, pandas, NumPy, Keras (TensorFlow backend), KerasHub |
+| Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
