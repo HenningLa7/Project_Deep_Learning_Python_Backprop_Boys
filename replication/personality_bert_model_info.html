@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personality BERT: replication instructions</title>
+<style>
+  body { font:15px/1.55 system-ui, "Segoe UI", sans-serif; color:#1c2127; background:#fff;
+         max-width:920px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:1.6rem; margin-bottom:4px; }
+  h2 { font-size:1.25rem; margin-top:40px; border-bottom:2px solid #d8dde3; padding-bottom:5px; }
+  h3 { font-size:1rem; margin-top:22px; }
+  .wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; }
+  th, td { border:1px solid #d8dde3; padding:5px 9px; text-align:left; vertical-align:top; }
+  th { background:#f2f4f7; }
+  tr.group td { background:#e8eef6; font-weight:600; }
+  code { background:#f2f4f7; padding:0 4px; border-radius:3px; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:600; border-radius:4px; padding:0 6px; white-space:nowrap; }
+  .jain { background:#dcefe1; color:#14532d; }
+  .adapt { background:#dbe7fb; color:#1e3a8a; }
+  .ours { background:#fdeecb; color:#713f12; }
+  .box { border-left:4px solid #d98e04; background:#fff8e8; padding:8px 14px; margin:12px 0; }
+  svg { width:100%; min-width:640px; height:auto; }
+</style>
+</head>
+<body>
+
+<h1>Personality BERT: replication instructions</h1>
+<p>For team members and coding agents. Last updated 1 December 2026.<br>
+Sources: Jain, Kumar &amp; Beniwal (2022), "Personality BERT", and Zhang et al. (2026), "AVI-Personality" (both in <code>literature/</code>). Project rules in <code>CLAUDE.md</code> apply.</p>
+
+<!-- ============================================================ -->
+<h2>1. The original model (Jain et al.)</h2>
+
+<h3>1.1 Their task and ours</h3>
+<div class="wrap"><table>
+<tr><th></th><th>Jain et al.</th><th>Our replication</th></tr>
+<tr><td>Input</td><td>Social media posts (Kaggle MBTI)</td><td>Transcripts of four spoken interview answers</td></tr>
+<tr><td>Output</td><td>One of 16 MBTI types</td><td>Four HEXACO scores (H, X, A, C), each 1–5, observer-rated</td></tr>
+<tr><td>Task type</td><td>Classification</td><td>Regression</td></tr>
+<tr><td>Metric</td><td>Accuracy, F1, precision, recall</td><td>MSE per trait and mean</td></tr>
+<tr><td>Data size</td><td>"8600 rows" (their Table 1 adds up to 8675)</td><td>646 participants (452 train / 64 validation / 130 test)</td></tr>
+</table></div>
+
+<h3>1.2 All technical details given in the paper</h3>
+<div class="wrap"><table>
+<tr><th style="width:30%">Setting</th><th>Value in Jain et al.</th></tr>
+
+<tr class="group"><td colspan="2">Preprocessing</td></tr>
+<tr><td>Cleaning</td><td>Remove links and punctuation</td></tr>
+<tr><td>Cleaning example (Fig. 2)</td><td><code>'I'm finding …</code> → <code>I m finding …</code></td></tr>
+<tr><td>Tokeniser</td><td><code>BERTTokenizer</code></td></tr>
+<tr><td>Maximum length</td><td>1500 (unit not given; standard BERT allows only 512 tokens)</td></tr>
+
+<tr class="group"><td colspan="2">Architecture</td></tr>
+<tr><td>Encoder</td><td>Pretrained "BERT base" from the transformers library</td></tr>
+<tr><td>Sequence representation</td><td>First hidden state of the BERT output (the [CLS] token)</td></tr>
+<tr><td>Head</td><td>One dense (feed-forward) layer, 16 neurons, softmax</td></tr>
+<tr><td>Trainable parameters</td><td>335,158,288. <b>This equals BERT-large (uncased) + Dense(16)</b>; BERT base would give 109,494,544 (our calculation).</td></tr>
+<tr><td>Non-trainable parameters</td><td>0 (the whole encoder is fine-tuned)</td></tr>
+
+<tr class="group"><td colspan="2">Training</td></tr>
+<tr><td>Loss</td><td>Cross-entropy (reported value: 1.5575)</td></tr>
+<tr><td>Learning rate</td><td>0.00001 (1e-5)</td></tr>
+<tr><td>Batch size</td><td>32</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Verbose</td><td>1 (progress output only)</td></tr>
+
+<tr class="group"><td colspan="2">Data split and tuning</td></tr>
+<tr><td>Split</td><td>85 % train / 15 % test, "using a ten-fold cross-validation technique"</td></tr>
+<tr><td>Class imbalance</td><td>Tuned with scikit-learn <code>GridSearchCV</code> and stratified 5-folds; searched values not given</td></tr>
+
+<tr class="group"><td colspan="2">Software</td></tr>
+<tr><td>Tools</td><td>Python, Jupyter Notebook, TensorFlow, Keras, NumPy, pandas, "Transformer library"; no versions</td></tr>
+
+<tr class="group"><td colspan="2">Not stated in the paper</td></tr>
+<tr><td colspan="2">Optimiser · weight decay · warm-up or learning-rate schedule · dropout · weight initialisation · cased or uncased checkpoint · truncation and padding · early stopping · validation set · random seeds · hardware · code</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2>2. Connection with Zhang et al.</h2>
+<p><b>Our data is their data.</b> Zhang et al. created and provided the AVI-Personality dataset that we use: the same 646 participants, interview videos, ratings and official split. The release has no transcripts, so we made our own from their videos with Whisper.</p>
+<p>They use "Personality BERT" as a text baseline on this dataset and cite Jain.</p>
+<p><b>Known:</b> targets are the observer ratings from the personality questions; official split 452 / 64 / 130; baselines "were trained on the training and validation set"; metric is MSE.</p>
+<p><b>Unknown:</b></p>
+<ul>
+  <li>how the model was adapted to regression (head, loss);</li>
+  <li>whether all four texts went into one model, or separate models were estimated;</li>
+  <li>how the texts were transcribed and preprocessed, the length limit, BERT variant and all training settings;</li>
+  <li>how the validation set was used.</li>
+</ul>
+<h3>Our benchmark: the score we want to beat</h3>
+<div class="wrap"><table>
+<tr><th>Test MSE (lower is better)</th><th>H</th><th>X</th><th>A</th><th>C</th><th>Mean</th></tr>
+<tr><td><b>Benchmark:</b> Personality BERT, Zhang et al. Table 5</td><td><b>0.117</b></td><td><b>0.292</b></td><td><b>0.090</b></td><td><b>0.250</b></td><td><b>0.187</b></td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2>3. Our model</h2>
+<p><span class="tag jain">JAIN</span> taken over unchanged &nbsp;
+<span class="tag adapt">ADAPTED FROM …</span> based on that author, fitted to our data or task &nbsp;
+<span class="tag ours">OUR CHOICE</span> our own decision</p>
+
+<h3>Model architecture in words</h3>
+
+<p><b>One model, four inputs, four outputs.</b> We build a single Keras model, not four separate ones. For each participant it receives four texts at once, the transcripts of the answers to the personality questions q3, q4, q5 and q6, and returns four numbers.</p>
+
+<div class="wrap"><table>
+<tr><th>Input (answer to)</th><th>Question is about</th><th>Goes to</th><th>Predicts</th></tr>
+<tr><td>q3</td><td>professional decisions that affect one's status or money</td><td><code>head_H</code></td><td><code>p_H_observer</code> (Honesty-Humility)</td></tr>
+<tr><td>q4</td><td>joining a new team</td><td><code>head_X</code></td><td><code>p_X_observer</code> (Extraversion)</td></tr>
+<tr><td>q5</td><td>being annoyed by someone</td><td><code>head_A</code></td><td><code>p_A_observer</code> (Agreeableness)</td></tr>
+<tr><td>q6</td><td>disorganised work or workspace</td><td><code>head_C</code></td><td><code>p_C_observer</code> (Conscientiousness)</td></tr>
+</table></div>
+
+<p><b>Shared encoder.</b> There is only <b>one</b> BERT (KerasHub, <code>bert_base_en_uncased</code>) with one set of weights. The same BERT reads the q3 answer, the q4 answer, and so on, each in a separate pass. BERT therefore never sees two answers together: the q3 text cannot influence how the q4 text is read.</p>
+
+<p><b>Fully fine-tuned.</b> BERT starts with its pretrained weights, and all of them keep changing during training (nothing is frozen). Because BERT is shared, it learns from the errors of all four traits.</p>
+
+<p><b>[CLS] vector.</b> The tokeniser puts a special token, [CLS], in front of every text. BERT returns one vector of 768 numbers per token, in an array of shape (batch, tokens, 768). <code>sequence_output[:, 0, :]</code> means: for every text in the batch (<code>:</code>), take the first token (<code>0</code>, the [CLS] position) with all its 768 numbers (<code>:</code>). The result has shape (batch, 768) and serves as the summary of one answer.</p>
+
+<p><b>Fixed routing.</b> Which [CLS] vector goes to which head is written into the code, as in the table above. The model does not learn or choose this. For example, <code>head_X</code> only ever sees the summary of the q4 answer.</p>
+
+<p><b>Four heads.</b> Each head is a single <code>Dense(1, linear)</code> layer: it multiplies the 768 numbers by 768 weights, adds a bias and outputs one score. The heads do not share weights, so each learns what matters for its own trait. The target is the observer rating of that trait, not the self-report.</p>
+
+<p><b>No concatenation.</b> The four texts are never joined into one long text, and their four [CLS] vectors are never joined into one vector. Each prediction is based on exactly one answer.</p>
+
+<p><b>Loss.</b> For each trait, the MSE is the mean squared difference between predicted and observed rating over the batch. The training loss is the plain sum:<br>
+<code>loss = MSE_H + MSE_X + MSE_A + MSE_C</code><br>
+Training minimises this one number. Each head is updated only by its own MSE; the shared BERT is updated by all four. For reporting, we use the MSE per trait and their <i>mean</i>, as Zhang et al. do.</p>
+
+<h3>3.1 Architecture</h3>
+<div class="wrap">
+<svg viewBox="0 0 880 400" role="img" aria-label="Model diagram: each of the four answers is cleaned and tokenised, passed through one shared BERT encoder, and its CLS hidden state goes to its own linear head that predicts one trait.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#5a6370"/>
+    </marker>
+  </defs>
+  <g font-family="system-ui, Segoe UI, sans-serif" font-size="13" text-anchor="middle" fill="#1c2127">
+    <g font-weight="600" fill="#5a6370">
+      <text x="75" y="22">Input text</text><text x="235" y="22">Preprocessing</text><text x="410" y="22">Body (shared)</text>
+      <text x="565" y="22">[CLS] state</text><text x="695" y="22">Head (separate)</text><text x="825" y="22">Output</text>
+    </g>
+
+    <g fill="#f2f4f7" stroke="#8a94a3">
+      <rect x="10" y="45" width="130" height="50" rx="6"/><rect x="10" y="135" width="130" height="50" rx="6"/>
+      <rect x="10" y="225" width="130" height="50" rx="6"/><rect x="10" y="315" width="130" height="50" rx="6"/>
+    </g>
+    <text x="75" y="75">q3 answer</text><text x="75" y="165">q4 answer</text><text x="75" y="255">q5 answer</text><text x="75" y="345">q6 answer</text>
+
+    <rect x="175" y="45" width="120" height="320" rx="8" fill="#f2f4f7" stroke="#8a94a3"/>
+    <text x="235" y="185">remove links</text><text x="235" y="203">and punctuation</text>
+    <text x="235" y="232">BERT tokeniser</text><text x="235" y="250">max. 512 tokens</text>
+
+    <rect x="340" y="45" width="140" height="320" rx="10" fill="#dbe7fb" stroke="#1e3a8a" stroke-width="2"/>
+    <text x="410" y="185" font-size="17" font-weight="700">BERT base</text>
+    <text x="410" y="208">uncased, pretrained</text><text x="410" y="228">12 layers, 768 units</text>
+    <text x="410" y="248">all weights trained</text>
+
+    <g fill="#ffffff" stroke="#1e3a8a">
+      <rect x="520" y="50" width="90" height="40" rx="6"/><rect x="520" y="140" width="90" height="40" rx="6"/>
+      <rect x="520" y="230" width="90" height="40" rx="6"/><rect x="520" y="320" width="90" height="40" rx="6"/>
+    </g>
+    <text x="565" y="75">768</text><text x="565" y="165">768</text><text x="565" y="255">768</text><text x="565" y="345">768</text>
+
+    <g fill="#fdeecb" stroke="#b45309">
+      <rect x="640" y="45" width="110" height="50" rx="6"/><rect x="640" y="135" width="110" height="50" rx="6"/>
+      <rect x="640" y="225" width="110" height="50" rx="6"/><rect x="640" y="315" width="110" height="50" rx="6"/>
+    </g>
+    <g font-weight="600"><text x="695" y="67">head_H</text><text x="695" y="157">head_X</text><text x="695" y="247">head_A</text><text x="695" y="337">head_C</text></g>
+    <text x="695" y="85">Dense(1, linear)</text><text x="695" y="175">Dense(1, linear)</text><text x="695" y="265">Dense(1, linear)</text><text x="695" y="355">Dense(1, linear)</text>
+
+    <g fill="#dcefe1" stroke="#14532d">
+      <rect x="780" y="50" width="90" height="40" rx="6"/><rect x="780" y="140" width="90" height="40" rx="6"/>
+      <rect x="780" y="230" width="90" height="40" rx="6"/><rect x="780" y="320" width="90" height="40" rx="6"/>
+    </g>
+    <text x="825" y="75">H score</text><text x="825" y="165">X score</text><text x="825" y="255">A score</text><text x="825" y="345">C score</text>
+
+    <g stroke="#5a6370" stroke-width="1.5" marker-end="url(#arrow)">
+      <path d="M140 70H174"/><path d="M140 160H174"/><path d="M140 250H174"/><path d="M140 340H174"/>
+      <path d="M295 70H339"/><path d="M295 160H339"/><path d="M295 250H339"/><path d="M295 340H339"/>
+      <path d="M480 70H519"/><path d="M480 160H519"/><path d="M480 250H519"/><path d="M480 340H519"/>
+      <path d="M610 70H639"/><path d="M610 160H639"/><path d="M610 250H639"/><path d="M610 340H639"/>
+      <path d="M750 70H779"/><path d="M750 160H779"/><path d="M750 250H779"/><path d="M750 340H779"/>
+    </g>
+    <text x="440" y="392" fill="#5a6370">The routing q3 → H, q4 → X, q5 → A, q6 → C is fixed in code. Answers are never concatenated.</text>
+  </g>
+</svg>
+</div>
+
+<h3>What each part does</h3>
+<div class="wrap"><table>
+<tr><th style="width:22%">Part</th><th>Function</th></tr>
+<tr><td>Input text</td><td>The transcript of one answer. Each question was designed to bring out one trait.</td></tr>
+<tr><td>Preprocessing</td><td>Cleans the text. The tokeniser splits it into word pieces, turns them into ID numbers and adds the special [CLS] token at the start.</td></tr>
+<tr><td>Body: BERT base</td><td>A pretrained transformer that reads the whole answer and gives every token a vector of 768 numbers that reflects its context. Fine-tuning adjusts its weights to our task. "Shared" means one set of weights serves all four answers.</td></tr>
+<tr><td>[CLS] state</td><td>The output vector at the first position. It serves as the summary of the whole answer (768 numbers).</td></tr>
+<tr><td>Head</td><td>A weighted sum of those 768 numbers plus a bias. Each trait learns its own weights.</td></tr>
+<tr><td>Output</td><td>One continuous number per trait: the predicted observer rating. "Linear" means it is not forced into 1–5.</td></tr>
+<tr><td>Loss (training only)</td><td>The squared difference between prediction and observer rating, averaged over the batch and summed over the four traits. It updates the heads and the body.</td></tr>
+</table></div>
+
+<h3>3.2 Specification</h3>
+<div class="wrap"><table>
+<tr><th style="width:20%">Setting</th><th>What to implement</th><th style="width:14%">Origin</th></tr>
+
+<tr class="group"><td colspan="3">Data</td></tr>
+<tr><td>File</td><td><code>pd.read_csv("data/AVI_Personality_transcripts.csv", encoding="utf-8-sig")</code></td><td><span class="tag adapt">ADAPTED FROM ZHANG</span></td></tr>
+<tr><td>Inputs</td><td><code>q3_text</code>, <code>q4_text</code>, <code>q5_text</code>, <code>q6_text</code></td><td><span class="tag adapt">ADAPTED FROM ZHANG</span></td></tr>
+<tr><td>Targets</td><td><code>p_H_observer</code>, <code>p_X_observer</code>, <code>p_A_observer</code>, <code>p_C_observer</code>; raw 1–5 scale, not standardised</td><td><span class="tag adapt">ADAPTED FROM ZHANG</span></td></tr>
+<tr><td>Split</td><td>Column <code>split</code>: <code>training</code> (452), <code>validation</code> (64), <code>testing</code> (130). Replaces Jain's 85/15 split, ten-fold cross-validation and grid search, so the scores stay comparable with Zhang.</td><td><span class="tag adapt">ADAPTED FROM ZHANG</span></td></tr>
+<tr><td>Missing values</td><td>None in these eight columns for training and validation</td><td>our data check</td></tr>
+
+<tr class="group"><td colspan="3">Preprocessing</td></tr>
+<tr><td>Cleaning</td><td>Replace links and punctuation with a space, then collapse repeated spaces (<code>I'm</code> → <code>I m</code>)</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Tokeniser</td><td>BERT tokeniser matching the encoder; it lower-cases the text</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Length</td><td>512 tokens, pad shorter texts, cut at the end. Count how many answers are cut (the longest have about 520 words, so a few will be).</td><td><span class="tag adapt">ADAPTED FROM JAIN</span></td></tr>
+
+<tr class="group"><td colspan="3">Model (Keras functional API, 4 inputs, 4 outputs)</td></tr>
+<tr><td>Encoder</td><td>KerasHub preset <code>bert_base_en_uncased</code>, shared by all four inputs</td><td><span class="tag jain">JAIN</span> (BERT base), <span class="tag ours">OUR CHOICE</span> (uncased, KerasHub)</td></tr>
+<tr><td>Representation</td><td>First position of the sequence output (<code>sequence_output[:, 0, :]</code>), <b>not</b> the pooled output</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Heads</td><td>Four layers <code>Dense(1, activation="linear")</code>, directly on the [CLS] vector, no hidden layer (Jain: one <code>Dense(16, softmax)</code>)</td><td><span class="tag adapt">ADAPTED FROM JAIN</span></td></tr>
+<tr><td>Extra dropout</td><td>None in the head; keep the encoder's built-in defaults</td><td><span class="tag ours">OUR CHOICE</span></td></tr>
+<tr><td>Frozen layers</td><td>None; fine-tune all weights from the start</td><td><span class="tag jain">JAIN</span></td></tr>
+
+<tr class="group"><td colspan="3">Training</td></tr>
+<tr><td>Loss</td><td>MSE per head, summed with equal weights</td><td><span class="tag adapt">ADAPTED FROM JAIN</span></td></tr>
+<tr><td>Optimiser</td><td>Adam, no weight decay, no schedule</td><td><span class="tag ours">OUR CHOICE</span></td></tr>
+<tr><td>Learning rate</td><td>1e-5, constant</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Batch size</td><td>32 participants (= 128 texts through BERT). If memory is too small, use batches of 8 with <code>gradient_accumulation_steps=4</code>.</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Epochs</td><td>20</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Model selection</td><td>Keep the weights of the epoch with the lowest validation MSE</td><td><span class="tag ours">OUR CHOICE</span></td></tr>
+<tr><td>Seeds</td><td>Several (suggestion: 5); report mean and spread</td><td><span class="tag ours">OUR CHOICE</span></td></tr>
+
+<tr><td>Verbose</td><td><code>verbose=1</code> in <code>model.fit</code></td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>Software</td><td>Python, Jupyter Notebook, TensorFlow, Keras, NumPy, pandas</td><td><span class="tag jain">JAIN</span></td></tr>
+<tr><td>BERT library</td><td>KerasHub instead of the "Transformer library"; no scikit-learn</td><td><span class="tag adapt">ADAPTED FROM JAIN</span></td></tr>
+
+<tr class="group"><td colspan="3">Evaluation</td></tr>
+<tr><td>Metric</td><td>MSE for H, X, A, C and their mean</td><td><span class="tag adapt">ADAPTED FROM ZHANG</span></td></tr>
+<tr><td>Reference</td><td>Always report the mean baseline (predict the training mean). Validation MSE: H 0.196, X 0.282, A 0.222, C 0.190, mean 0.222.</td><td><span class="tag ours">OUR CHOICE</span></td></tr>
+<tr><td>Test set</td><td>Used once, at the very end</td><td><span class="tag ours">OUR CHOICE</span></td></tr>
+</table></div>
+
+<div class="box">
+<b>Deliberate choices to keep in mind</b>
+<ul>
+  <li><b>Base, not large.</b> We follow Jain's text although their parameter count points to large. Large (<code>bert_large_en_uncased</code>) is an optional second run if the hardware allows it.</li>
+  <li><b>Why answers are never concatenated:</b> The four answers joined have a median of about 670 words, and about 90 % exceed 400 words, so most would be cut at 512 tokens.</li>
+</ul>
+</div>
+
+<h3>3.3 Implementation order</h3>
+<ol>
+  <li>Load the data, clean the texts, count the answers longer than 512 tokens.</li>
+  <li>Compute the mean baseline on the validation set.</li>
+  <li>Build the model and test it on a few rows (output shapes, one training step, memory use).</li>
+  <li>Train on <code>training</code>, monitor on <code>validation</code>, repeat for all seeds.</li>
+  <li>Freeze all settings, then evaluate once on <code>testing</code>.</li>
+</ol>
+<p>Run locally only (no cloud GPUs). Never commit data or trained weights.</p>
+
+</body>
+</html>

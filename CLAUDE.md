@@ -33,9 +33,9 @@ Python* (MSc Behavioural Data Science, University of Amsterdam), group "Backprop
   Optional: SurveyBot3000 (Hommel & Arslan, 2025) as an alternative encoder.
 - **AI comparison:** a local LLM (Qwen2.5-7B-Instruct via Ollama) rates the same transcripts zero-shot on the
   1–5 scale.
-- Full plan: `Project_Proposal_Backprop_Boys.pdf`. Original paper: `Zhang et al 2026.pdf`.
+- Full plan: `Project_Proposal_Backprop_Boys.pdf`. Original paper: `literature/Zhang_et_al_2026.pdf`.
 
-### Model design (decided 2026-12-01)
+### Model design (decided 2026-12-01, aligned with Jain et al.)
 
 Zhang et al. do not describe the Personality BERT head, input or hyperparameters, and release no baseline code.
 The original Personality BERT (Jain et al., 2022) is an MBTI *classifier*. So the replication is our own
@@ -45,18 +45,22 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
   E and O exist only in `*_self` and `g_*_observer`; they are not part of the replication.
 - **Main model (replication): one question → one trait.** This follows the AVI Challenge convention
   ("single-input-single-label": q3 → H, q4 → X, q5 → A, q6 → C).
-  - One shared BERT encoder (KerasHub, `bert_base_en_uncased`). Each answer goes through it separately.
-    One answer is ~170 words, so it fits in BERT's 512 tokens without truncation.
-  - Four separate regression heads: [CLS]/pooled output → Dropout(0.1) → Dense(1, linear).
+  - One shared BERT encoder (KerasHub, `bert_base_en_uncased`; `large` only as an optional second run). Each
+    answer goes through it separately, max. 512 tokens (a few of the longest answers are cut).
+  - Cleaning as in Jain et al.: links and punctuation replaced by spaces.
+  - Four separate heads: first hidden state ([CLS], **not** the pooled output) → Dense(1, linear), no extra dropout.
   - **The routing is fixed in code, not learned:** q3 text always goes to `head_H`, q4 to `head_X`, and so on.
     The encoder learns from all four answers; each head only from its own trait.
   - Loss: MSE per head, summed (Keras functional model with 4 inputs and 4 outputs).
-- **Variant (extra result):** all four answers → their four [CLS] vectors concatenated → Dense(4).
-  This tests whether the other answers help predict a trait.
-- **Training plan:** first a frozen encoder (embeddings cached in `data/`, never committed) plus heads, then full
-  fine-tuning (learning rate ~2e-5, early stopping on validation). Always compare with the **mean baseline**
-  (predict the training mean): its validation MSE is ~0.22 on average, and the paper's Personality BERT
-  (0.187) does worse than it on X and C.
+- Answers are never concatenated (no joined-input or joined-[CLS] variant).
+- **Training (follows Jain et al.):** full fine-tuning, Adam (our choice), learning rate 1e-5, batch size 32
+  participants (gradient accumulation if memory is short), 20 epochs, keep the epoch with the lowest validation
+  MSE, several seeds. Always compare with the **mean baseline** (predict the training mean): its validation MSE
+  is ~0.22 on average, and the paper's Personality BERT (0.187) does worse than it on X and C.
+- Full replication instructions: `replication/personality_bert_model_info.html`.
+- **Pitfalls in the sources:** Jain et al. say "BERT base", but their parameter count equals BERT-large; their
+  max length 1500 exceeds BERT's 512. The paper's "Personality BERT" scores (0.187) match the plain "BERT" row
+  of the PersonalityLLM paper (other split: 120 train / 526 test), so treat 0.187 with caution.
 - Open question for the authors (Zhang / Zheng, Southeast University): which input and head they used.
 
 ### Timeline and deliverables
@@ -149,7 +153,8 @@ Keep this section in sync with the repository.
 | `.claude/settings.json` | Claude Code permissions (blocks commit/push/merge/rebase) |
 | `README.md` | Project title and group members |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
-| `Zhang et al 2026.pdf` | Original dataset paper |
+| `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
+| `replication/` | Replication of Personality BERT; so far `personality_bert_model_info.html` (replication instructions) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
@@ -160,3 +165,10 @@ Keep this section in sync with the repository.
 |---|---|
 | Analysis and models | Python standard library, pandas, NumPy, Keras (TensorFlow backend), KerasHub |
 | Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
+
+## Machine pitfalls
+
+- Henning's Windows laptop (checked 2026-12-01): i3-10110U, ~8 GB RAM, no dedicated GPU; Python 3.15.2 with pandas
+  and NumPy, but no TensorFlow/Keras yet. Full BERT fine-tuning is unlikely to be practical there.
+- On Windows, `data/raw` from the Mac copy is a small Mac symlink file, not a folder (only matters for re-running
+  `scripts/`). The `._*` files in `data/` are macOS metadata and can be ignored.
