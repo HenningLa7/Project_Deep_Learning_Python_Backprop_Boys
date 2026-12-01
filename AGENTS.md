@@ -62,8 +62,12 @@ staff member who signed it.
   locally via Ollama.
 - **Notebook outputs and the poster** show aggregate numbers and plots only, never transcript excerpts.
   Check outputs before every commit.
-- The data path is set per machine (outside the repository) and is never hard-coded to one person's folder in
-  committed code.
+- **Data location:** code reads the data from `data/` in the repository root, e.g.
+  `pd.read_csv("data/AVI_Personality_transcripts.csv")`. `data` is git-ignored and is never hard-coded to one
+  person's folder in committed code.
+- `data/` must not sit in a cloud-synced folder. If the repository lives in an iCloud/OneDrive/Dropbox-synced
+  location (e.g. a synced macOS Desktop), keep the files in a local folder outside it and make `data` a symlink
+  to that folder: `ln -s /path/to/local/data_folder data`.
 - Never try to identify participants.
 
 ## Git workflow
@@ -125,3 +129,4 @@ Keep this section in sync with the repository.
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `Zhang et al 2026.pdf` | Original dataset paper |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
+| `data/` | Dataset (git-ignored, local only; agents never open it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md` |

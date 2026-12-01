@@ -1,6 +1,6 @@
 # --- Project: dataset protection (AVI-Personality user agreement) ---
 # Never commit data, transcripts or trained weights. See AGENTS.md.
-data/
+/data
 models/
 *.mp4
 *.flac
