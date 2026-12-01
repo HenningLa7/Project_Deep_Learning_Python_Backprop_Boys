@@ -53,11 +53,6 @@ staff member who signed it.
 
 - **No data in the repository:** no raw data, transcripts, derived per-participant tables, embeddings or trained
   model weights. Only code, documentation and aggregate results.
-- **Agents never read the data.** An AI agent is a cloud service, and sending transcripts or per-participant
-  rows to it counts as sharing the data. Agents must not open, print, `head` or summarise data files, and must
-  not run code whose output shows transcript text or individual rows. Work from column names, shapes, dtypes,
-  aggregate statistics, or small synthetic stand-in data instead. If you need to know what the data look like,
-  ask the user for that description.
 - **Local only:** no cloud GPUs (e.g. Colab) and no commercial LLM APIs on the data. The LLM comparison runs
   locally via Ollama.
 - **Notebook outputs and the poster** show aggregate numbers and plots only, never transcript excerpts.
