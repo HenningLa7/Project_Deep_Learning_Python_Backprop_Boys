@@ -1,7 +1,7 @@
 """Shared settings for the transcription scripts.
 
 All paths are relative to the repository, so the scripts work on every clone.
-`data/` is git-ignored (see AGENTS.md); on a cloud-synced machine it is a symlink to a local folder.
+`data/` is git-ignored (see CLAUDE.md); on a cloud-synced machine it is a symlink to a local folder.
 """
 from pathlib import Path
 

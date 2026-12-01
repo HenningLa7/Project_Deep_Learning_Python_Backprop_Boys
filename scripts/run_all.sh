@@ -3,7 +3,7 @@
 #   transcribe -> fix looped transcripts -> final CSV in data/.
 # Usage: scripts/run_all.sh            (uses `python3`)
 #        PYTHON=/path/to/venv/bin/python scripts/run_all.sh
-# Outputs go to data/ (git-ignored). Make sure data/ is not in a cloud-synced folder (see AGENTS.md).
+# Outputs go to data/ (git-ignored). Make sure data/ is not in a cloud-synced folder (see CLAUDE.md).
 set -e
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$SCRIPTS")"
