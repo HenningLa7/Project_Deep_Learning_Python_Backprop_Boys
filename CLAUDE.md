@@ -35,6 +35,30 @@ Python* (MSc Behavioural Data Science, University of Amsterdam), group "Backprop
   1–5 scale.
 - Full plan: `Project_Proposal_Backprop_Boys.pdf`. Original paper: `Zhang et al 2026.pdf`.
 
+### Model design (decided 2026-12-01)
+
+Zhang et al. do not describe the Personality BERT head, input or hyperparameters, and release no baseline code.
+The original Personality BERT (Jain et al., 2022) is an MBTI *classifier*. So the replication is our own
+reconstruction, and the poster says so ("Personality BERT, adapted to regression; head not specified by Zhang et al.").
+
+- **Targets:** only H, X, A, C exist as observer ratings from the personality questions (`p_*_observer`).
+  E and O exist only in `*_self` and `g_*_observer`; they are not part of the replication.
+- **Main model (replication): one question → one trait.** This follows the AVI Challenge convention
+  ("single-input-single-label": q3 → H, q4 → X, q5 → A, q6 → C).
+  - One shared BERT encoder (KerasHub, `bert_base_en_uncased`). Each answer goes through it separately.
+    One answer is ~170 words, so it fits in BERT's 512 tokens without truncation.
+  - Four separate regression heads: [CLS]/pooled output → Dropout(0.1) → Dense(1, linear).
+  - **The routing is fixed in code, not learned:** q3 text always goes to `head_H`, q4 to `head_X`, and so on.
+    The encoder learns from all four answers; each head only from its own trait.
+  - Loss: MSE per head, summed (Keras functional model with 4 inputs and 4 outputs).
+- **Variant (extra result):** all four answers → their four [CLS] vectors concatenated → Dense(4).
+  This tests whether the other answers help predict a trait.
+- **Training plan:** first a frozen encoder (embeddings cached in `data/`, never committed) plus heads, then full
+  fine-tuning (learning rate ~2e-5, early stopping on validation). Always compare with the **mean baseline**
+  (predict the training mean): its validation MSE is ~0.22 on average, and the paper's Personality BERT
+  (0.187) does worse than it on X and C.
+- Open question for the authors (Zhang / Zheng, Southeast University): which input and head they used.
+
 ### Timeline and deliverables
 
 | When | What |
