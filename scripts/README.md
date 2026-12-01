@@ -5,7 +5,7 @@ transcripts locally with OpenAI Whisper and merge them with the labels into one 
 `data/AVI_Personality_transcripts.csv` (one row per participant, 646 rows).
 
 **You only need this to re-create the data.** The finished CSV already exists; ask the group for it and put it
-in `data/` (see `AGENTS.md`).
+in `data/` (see `CLAUDE.md`).
 
 ## Steps
 
@@ -50,4 +50,4 @@ If the run stops (sleep, network loss, Ctrl+C), start it again; it continues whe
 ## Data protection
 
 All outputs go to `data/`, which is git-ignored. `data/` must not be in a cloud-synced folder, and transcripts
-must never be committed, uploaded or shown in notebook outputs. See `AGENTS.md`.
+must never be committed, uploaded or shown in notebook outputs. See `CLAUDE.md`.
