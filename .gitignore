@@ -1,3 +1,22 @@
+# --- Project: dataset protection (AVI-Personality user agreement) ---
+# Never commit data, transcripts or trained weights. See AGENTS.md.
+/data
+models/
+*.mp4
+*.flac
+*.wav
+*transcripts*.csv
+AVI_Personality*
+*.keras
+*.h5
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# macOS
+.DS_Store
+
+# --- Standard Python template ---
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
