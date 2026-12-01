@@ -1,0 +1,127 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
+in this repository. Every agent reads this file at the start of a session and follows it.
+
+**Last reviewed:** 2026-12-01
+
+## Keep this file current
+
+This file is the single source of truth for how we work. Agents maintain it:
+
+- At the start of every session, check this file against the actual state of the repository (folder layout,
+  dependencies, decisions, deadlines). If something is outdated or missing, update this file and tell the user
+  what changed.
+- Whenever a new convention, decision, dependency, command or pitfall comes up, add it here right away.
+- Keep it short and factual. Remove rules that no longer apply instead of piling up exceptions.
+- Update the **Last reviewed** date whenever you check or change this file.
+- Changes to this file are committed by a human, like every other change (see below).
+
+## Project
+
+**Personality from Interview Transcripts: Self vs. Observer** — group project for the course *Deep Learning in
+Python* (MSc Behavioural Data Science, University of Amsterdam), group "Backprop Boys".
+
+- **Data:** AVI-Personality (Zhang et al., 2026, arXiv:2608.25316, https://github.com/APAL-SEU/AVI6). 646
+  participants, transcripts of the interview answers (made locally with Whisper), HEXACO observer ratings and
+  self-reports on a 1–5 scale. Official split: 452 train / 64 validation / 130 test participants.
+- **Task:** regression. Input: the four personality-question transcripts. Output: four trait scores
+  (Honesty-Humility, Extraversion, Agreeableness, Conscientiousness). Metric: test MSE, as in the paper.
+- **Replication:** the paper's text baseline *Personality BERT* (pretrained BERT encoder + regression head,
+  MSE loss), rebuilt in Keras, trained on observer ratings.
+- **Twist:** the same model trained on self-reports, plus a two-head model that predicts both targets.
+  Optional: SurveyBot3000 (Hommel & Arslan, 2025) as an alternative encoder.
+- **AI comparison:** a local LLM (Qwen2.5-7B-Instruct via Ollama) rates the same transcripts zero-shot on the
+  1–5 scale.
+- Full plan: `Project_Proposal_Backprop_Boys.pdf`. Original paper: `Zhang et al 2026.pdf`.
+
+### Timeline and deliverables
+
+| When | What |
+|---|---|
+| 24–30 Nov | Data preparation, baselines |
+| 1–7 Dec | Replication on observer ratings |
+| 8–14 Dec | Twist (self-reports, two heads, SurveyBot3000) and LLM comparison |
+| 15–20 Dec | Test-set evaluation, poster, notebook |
+| **Fri 18 Dec, 11:00** | Poster due (20 % of the grade) |
+| **Sun 20 Dec, 23:59** | GitHub repository + project notebook due (20 % of the grade) |
+
+## Data protection (non-negotiable)
+
+The dataset is covered by a signed user agreement (EULA). Breaking it has consequences for the group and for the
+staff member who signed it.
+
+- **No data in the repository:** no raw data, transcripts, derived per-participant tables, embeddings or trained
+  model weights. Only code, documentation and aggregate results.
+- **Agents never read the data.** An AI agent is a cloud service, and sending transcripts or per-participant
+  rows to it counts as sharing the data. Agents must not open, print, `head` or summarise data files, and must
+  not run code whose output shows transcript text or individual rows. Work from column names, shapes, dtypes,
+  aggregate statistics, or small synthetic stand-in data instead. If you need to know what the data look like,
+  ask the user for that description.
+- **Local only:** no cloud GPUs (e.g. Colab) and no commercial LLM APIs on the data. The LLM comparison runs
+  locally via Ollama.
+- **Notebook outputs and the poster** show aggregate numbers and plots only, never transcript excerpts.
+  Check outputs before every commit.
+- The data path is set per machine (outside the repository) and is never hard-coded to one person's folder in
+  committed code.
+- Never try to identify participants.
+
+## Git workflow
+
+- **Humans commit, agents do not.** Agents never run `git commit`, `git push`, `git merge`, `git rebase` or any
+  other command that writes to the history or the remote, and never write commit messages. Every commit
+  message is written by a team member. Agents may run read-only commands (`git status`, `git diff`, `git log`)
+  and may point out when a change is a good moment to commit.
+- **One branch per task.** Never work directly on `main`. Before editing files, check the current branch; if it
+  is `main`, stop and ask the user to create a task branch first. Branch names are short and descriptive, e.g.
+  `data-loading`, `bert-replication`, `llm-comparison`.
+- **Small commits.** Each commit holds one small, self-contained change (one function, one fix, one notebook
+  section). Do not mix unrelated changes in one task; if a second topic comes up, note it for a separate branch.
+- **Merge when the task is done.** A finished branch is merged into `main` (preferably via a pull request so the
+  others can see it), then deleted.
+
+## Code conventions
+
+- **Preferred packages:** the Python standard library, **pandas**, **NumPy** and **Keras** (TensorFlow
+  backend; KerasHub for the pretrained BERT encoder). Solve problems with these first. Add another package only
+  when these cannot reasonably do the job, explain why, and record it in the dependency list.
+- Keras is the course framework. Do not switch the model code to PyTorch.
+- Write plain, readable code for team members who are still learning Python: clear names, short functions,
+  no clever one-liners, comments that explain *why*. Follow PEP 8.
+- Code, comments, docstrings and documentation are in English.
+- **Reproducibility:** set random seeds, report results averaged over several seeds, keep hyperparameters in
+  one visible place.
+- **The test set is used once**, for the final evaluation. Model selection and tuning use the validation split.
+- Compare all models on the same 130 held-out test participants with the same metric (MSE per trait and mean).
+
+## Answering questions: source and inference rule
+
+Whenever you answer a question about how something is (the code, the data, a library, the paper, the course
+rules), mark where each statement comes from:
+
+- **`[tool call]`** — you checked it in this session by reading a file, running a command or opening a page.
+  Name the source, e.g. `[tool call: model.py]`.
+- **`[Inference, N %]`** — it comes from memory, training knowledge or reasoning, not from a check in this
+  session. **N** is how much of the statement is your own assumption: 0 % = as good as certain, 100 % = pure
+  guess.
+
+Tag each claim separately when an answer mixes both. Example:
+
+> The training loop uses early stopping on the validation loss `[tool call: train.py]`. With 452 training
+> participants, a batch size of 16 should fit in laptop memory `[Inference, 40 %]`.
+
+If a claim matters for a decision and is mostly inference, say so and offer to check it.
+
+## Repository layout
+
+Keep this section in sync with the repository.
+
+| Path | Content |
+|---|---|
+| `AGENTS.md` | This file: rules for agents and humans |
+| `CLAUDE.md` | Points Claude Code to this file |
+| `.claude/settings.json` | Claude Code permissions (blocks commit/push/merge/rebase) |
+| `README.md` | Project title and group members |
+| `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
+| `Zhang et al 2026.pdf` | Original dataset paper |
+| `start_test_script.py` | Test commit of each group member (course requirement) |
