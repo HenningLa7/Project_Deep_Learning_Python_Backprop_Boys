@@ -27,8 +27,6 @@
 <body>
 
 <h1>Personality BERT: replication instructions</h1>
-<p>For team members and coding agents. Last updated 1 December 2026.<br>
-Sources: Jain, Kumar &amp; Beniwal (2022), "Personality BERT", and Zhang et al. (2026), "AVI-Personality" (both in <code>literature/</code>). Project rules in <code>CLAUDE.md</code> apply.</p>
 
 <!-- ============================================================ -->
 <h2>1. The original model (Jain et al.)</h2>
@@ -98,13 +96,17 @@ Sources: Jain, Kumar &amp; Beniwal (2022), "Personality BERT", and Zhang et al. 
 
 <!-- ============================================================ -->
 <h2>3. Our model</h2>
-<p><span class="tag jain">JAIN</span> taken over unchanged &nbsp;
-<span class="tag adapt">ADAPTED FROM …</span> based on that author, fitted to our data or task &nbsp;
-<span class="tag ours">OUR CHOICE</span> our own decision</p>
 
 <h3>Model architecture in words</h3>
 
 <p><b>One model, four inputs, four outputs.</b> We build a single Keras model, not four separate ones. For each participant it receives four texts at once, the transcripts of the answers to the personality questions q3, q4, q5 and q6, and returns four numbers.</p>
+<ul>
+  <li><b>One shared BERT</b> (KerasHub, <code>bert_base_en_uncased</code>) reads each answer in a separate pass, so the answers never influence each other. All weights are fine-tuned; nothing is frozen.</li>
+  <li><b>[CLS] vector:</b> from each pass we take the hidden state of the first token (<code>sequence_output[:, 0, :]</code>, 768 numbers) as the summary of that answer.</li>
+  <li><b>Fixed routing, four heads:</b> each summary goes to its own <code>Dense(1, linear)</code> head as shown in the table. The routing is written in code, not learned; the heads share no weights and predict the observer rating.</li>
+  <li><b>No concatenation:</b> neither the texts nor their [CLS] vectors are ever joined.</li>
+  <li><b>Loss:</b> <code>MSE_H + MSE_X + MSE_A + MSE_C</code>. Each head learns from its own MSE, the shared BERT from all four. We report the MSE per trait and their mean, as Zhang et al. do.</li>
+</ul>
 
 <div class="wrap"><table>
 <tr><th>Input (answer to)</th><th>Question is about</th><th>Goes to</th><th>Predicts</th></tr>
@@ -113,22 +115,6 @@ Sources: Jain, Kumar &amp; Beniwal (2022), "Personality BERT", and Zhang et al. 
 <tr><td>q5</td><td>being annoyed by someone</td><td><code>head_A</code></td><td><code>p_A_observer</code> (Agreeableness)</td></tr>
 <tr><td>q6</td><td>disorganised work or workspace</td><td><code>head_C</code></td><td><code>p_C_observer</code> (Conscientiousness)</td></tr>
 </table></div>
-
-<p><b>Shared encoder.</b> There is only <b>one</b> BERT (KerasHub, <code>bert_base_en_uncased</code>) with one set of weights. The same BERT reads the q3 answer, the q4 answer, and so on, each in a separate pass. BERT therefore never sees two answers together: the q3 text cannot influence how the q4 text is read.</p>
-
-<p><b>Fully fine-tuned.</b> BERT starts with its pretrained weights, and all of them keep changing during training (nothing is frozen). Because BERT is shared, it learns from the errors of all four traits.</p>
-
-<p><b>[CLS] vector.</b> The tokeniser puts a special token, [CLS], in front of every text. BERT returns one vector of 768 numbers per token, in an array of shape (batch, tokens, 768). <code>sequence_output[:, 0, :]</code> means: for every text in the batch (<code>:</code>), take the first token (<code>0</code>, the [CLS] position) with all its 768 numbers (<code>:</code>). The result has shape (batch, 768) and serves as the summary of one answer.</p>
-
-<p><b>Fixed routing.</b> Which [CLS] vector goes to which head is written into the code, as in the table above. The model does not learn or choose this. For example, <code>head_X</code> only ever sees the summary of the q4 answer.</p>
-
-<p><b>Four heads.</b> Each head is a single <code>Dense(1, linear)</code> layer: it multiplies the 768 numbers by 768 weights, adds a bias and outputs one score. The heads do not share weights, so each learns what matters for its own trait. The target is the observer rating of that trait, not the self-report.</p>
-
-<p><b>No concatenation.</b> The four texts are never joined into one long text, and their four [CLS] vectors are never joined into one vector. Each prediction is based on exactly one answer.</p>
-
-<p><b>Loss.</b> For each trait, the MSE is the mean squared difference between predicted and observed rating over the batch. The training loss is the plain sum:<br>
-<code>loss = MSE_H + MSE_X + MSE_A + MSE_C</code><br>
-Training minimises this one number. Each head is updated only by its own MSE; the shared BERT is updated by all four. For reporting, we use the MSE per trait and their <i>mean</i>, as Zhang et al. do.</p>
 
 <h3>3.1 Architecture</h3>
 <div class="wrap">
@@ -203,6 +189,9 @@ Training minimises this one number. Each head is updated only by its own MSE; th
 </table></div>
 
 <h3>3.2 Specification</h3>
+<p><span class="tag jain">JAIN</span> taken over unchanged &nbsp;
+<span class="tag adapt">ADAPTED FROM …</span> based on that author, fitted to our data or task &nbsp;
+<span class="tag ours">OUR CHOICE</span> our own decision</p>
 <div class="wrap"><table>
 <tr><th style="width:20%">Setting</th><th>What to implement</th><th style="width:14%">Origin</th></tr>
 
@@ -251,16 +240,6 @@ Training minimises this one number. Each head is updated only by its own MSE; th
   <li><b>Why answers are never concatenated:</b> The four answers joined have a median of about 670 words, and about 90 % exceed 400 words, so most would be cut at 512 tokens.</li>
 </ul>
 </div>
-
-<h3>3.3 Implementation order</h3>
-<ol>
-  <li>Load the data, clean the texts, count the answers longer than 512 tokens.</li>
-  <li>Compute the mean baseline on the validation set.</li>
-  <li>Build the model and test it on a few rows (output shapes, one training step, memory use).</li>
-  <li>Train on <code>training</code>, monitor on <code>validation</code>, repeat for all seeds.</li>
-  <li>Freeze all settings, then evaluate once on <code>testing</code>.</li>
-</ol>
-<p>Run locally only (no cloud GPUs). Never commit data or trained weights.</p>
 
 </body>
 </html>
