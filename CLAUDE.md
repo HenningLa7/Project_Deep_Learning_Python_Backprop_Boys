@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-01
+**Last reviewed:** 2026-12-02
 
 ## Keep this file current
 
@@ -57,7 +57,7 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
   participants (gradient accumulation if memory is short), 20 epochs, keep the epoch with the lowest validation
   MSE, several seeds. Always compare with the **mean baseline** (predict the training mean): its validation MSE
   is ~0.22 on average, and the paper's Personality BERT (0.187) does worse than it on X and C.
-- Full replication instructions: `replication/personality_bert_model_info.html`.
+- Full replication instructions: `replication/instructions_replication.html`.
 - **Pitfalls in the sources:** Jain et al. say "BERT base", but their parameter count equals BERT-large; their
   max length 1500 exceeds BERT's 512. The paper's "Personality BERT" scores (0.187) match the plain "BERT" row
   of the PersonalityLLM paper (other split: 120 train / 526 test), so treat 0.187 with caution.
@@ -154,7 +154,7 @@ Keep this section in sync with the repository.
 | `README.md` | Project title and group members |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
-| `replication/` | Replication of Personality BERT; so far `personality_bert_model_info.html` (replication instructions) |
+| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `replication_script.py` (initial replication; run `python replication/replication_script.py`, writes aggregate scores to `replication_results.csv`) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
@@ -164,6 +164,7 @@ Keep this section in sync with the repository.
 | Scope | Packages |
 |---|---|
 | Analysis and models | Python standard library, pandas, NumPy, Keras (TensorFlow backend), KerasHub |
+| Replication environment | Python 3.12, tensorflow 2.22, keras 3.15, keras-hub 0.33 (versions of the smoke test on 2026-12-01) |
 | Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
 
 ## Machine pitfalls
@@ -172,3 +173,6 @@ Keep this section in sync with the repository.
   and NumPy, but no TensorFlow/Keras yet. Full BERT fine-tuning is unlikely to be practical there.
 - On Windows, `data/raw` from the Mac copy is a small Mac symlink file, not a folder (only matters for re-running
   `scripts/`). The `._*` files in `data/` are macOS metadata and can be ignored.
+- TensorFlow >= 2.11 has no GPU support on native Windows (use WSL2 or Linux).
+- keras-hub 0.33 on native Windows cannot download tokenizer vocabularies (it puts backslashes into the download
+  path: "`assets\tokenizer\vocabulary.txt` doesn't exist"). Run on Linux, WSL2 or macOS.
