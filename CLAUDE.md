@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-02
+**Last reviewed:** 2026-12-04
 
 ## Keep this file current
 
@@ -14,6 +14,8 @@ This file is the single source of truth for how we work. Agents maintain it:
   what changed.
 - Whenever a new convention, decision, dependency, command or pitfall comes up, add it here right away.
 - Keep it short and factual. Remove rules that no longer apply instead of piling up exceptions.
+- **Never write personal details of team members into this file** (names, computers, hardware, paths); see
+  "Public repository and personal information" below.
 - Update the **Last reviewed** date whenever you check or change this file.
 - Changes to this file are committed by a human, like every other change (see below).
 
@@ -46,9 +48,11 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
 - **Main model (replication): one question → one trait.** This follows the AVI Challenge convention
   ("single-input-single-label": q3 → H, q4 → X, q5 → A, q6 → C).
   - One shared BERT encoder (KerasHub, `bert_base_en_uncased`; `large` only as an optional second run). Each
-    answer goes through it separately, max. 512 tokens (a few of the longest answers are cut).
+    answer goes through it separately, max. 512 tokens (3 of 2,584 answers, all q5, are cut).
   - Cleaning as in Jain et al.: links and punctuation replaced by spaces.
   - Four separate heads: first hidden state ([CLS], **not** the pooled output) → Dense(1, linear), no extra dropout.
+  - Head initialisation (our choice, not reported by Jain or Zhang): bias = the trait's training mean, weights
+    N(0, 0.02). The untrained model then starts at the mean baseline instead of predicting ~0 (`TRAINING_LOG.md`, R02).
   - **The routing is fixed in code, not learned:** q3 text always goes to `head_H`, q4 to `head_X`, and so on.
     The encoder learns from all four answers; each head only from its own trait.
   - Loss: MSE per head, summed (Keras functional model with 4 inputs and 4 outputs).
@@ -73,6 +77,25 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
 | 15–20 Dec | Test-set evaluation, poster, notebook |
 | **Fri 18 Dec, 11:00** | Poster due (20 % of the grade) |
 | **Sun 20 Dec, 23:59** | GitHub repository + project notebook due (20 % of the grade) |
+
+## Public repository and personal information (non-negotiable)
+
+The GitHub repository is **public**: anyone can read everything that is committed, including the history.
+
+- **No personal details of any team member, ever, in any file of this project:** not in this file, not in other
+  Markdown files, code, comments, docstrings, notebooks, logs, results files, HTML or any other document, and
+  not in printed output that ends up in a committed file. This includes names, user names, e-mail addresses,
+  home-folder paths, whose computer something ran on, hardware specs (CPU, RAM, GPU, chip, model), operating
+  system or software versions of a specific person's machine, and personal tool setups.
+- This rule also applies to files that are not committed yet: agents never write such details into any file in
+  the project folder.
+- Describe machines generically ("on a Mac, CPU only", "laptops without a GPU", "native Windows without WSL"),
+  so documentation, logs and code hold for any team member's machine.
+- If an agent finds personal details in a file, it tells the user and proposes removing them.
+- Only exception: the group member names in `README.md` and `start_test_script.py` (course requirement). They
+  were written by the team members themselves; agents never add to or copy from them.
+- Keep personal notes out of the repository (e.g. in an agent's private memory outside the project folder).
+- The data rules below apply on top of this.
 
 ## Data protection (non-negotiable)
 
@@ -125,6 +148,23 @@ staff member who signed it.
 - **The test set is used once**, for the final evaluation. Model selection and tuning use the validation split.
 - Compare all models on the same 130 held-out test participants with the same metric (MSE per trait and mean).
 
+## Model training
+
+- **Agents never run model training:** no `fit()`, no training script, not even a smoke test or a one-epoch
+  "quick check". Agents write the code and give the exact command; a team member runs it in their own terminal.
+  Agents may run checks that do not train: imports, loading and tokenising data, building the model, a forward
+  pass, `--help`.
+- **Every training command shows a tqdm progress bar** (epochs and batches), so whoever runs it sees progress and
+  time left. In Keras: `model.fit(..., verbose=0, callbacks=[TqdmCallback(verbose=1)])` with
+  `from tqdm.keras import TqdmCallback`.
+- **Every run goes into `TRAINING_LOG.md`:** smoke tests, tryouts, failed and final runs. Agents may fill in the
+  entry from the results files the run wrote.
+- Long runs on macOS: put `caffeinate -is` in front of the command so the computer does not go to sleep (only
+  works while plugged in, lid open).
+- Long runs: start them inside `screen` (built into macOS), because closing a terminal window kills the processes
+  started in it (`TRAINING_LOG.md`, R03). `screen -S bert` opens a session; `Ctrl+A`, then `D` detaches it (the run
+  goes on); `screen -r bert` brings it back with the progress bar.
+
 ## Answering questions: source and inference rule
 
 Whenever you answer a question about how something is (the code, the data, a library, the paper, the course
@@ -154,7 +194,8 @@ Keep this section in sync with the repository.
 | `README.md` | Project title and group members |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
-| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `replication_script.py` (initial replication; run `python replication/replication_script.py`, writes aggregate scores to `replication_results.csv`) |
+| `TRAINING_LOG.md` | Log of every training run (smoke tests, tryouts, final runs) with aggregate validation scores |
+| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `results/` (aggregate scores and loss curves per run; `replication_results.csv` with test MSE only after `--final`) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
@@ -164,13 +205,19 @@ Keep this section in sync with the repository.
 | Scope | Packages |
 |---|---|
 | Analysis and models | Python standard library, pandas, NumPy, Keras (TensorFlow backend), KerasHub |
-| Replication environment | Python 3.12, tensorflow 2.22, keras 3.15, keras-hub 0.33 (versions of the smoke test on 2026-12-01) |
+| Replication environment | Python 3.12 or 3.13, keras 3.15, keras-hub 0.33, pandas, tqdm; tensorflow 2.22 (Linux/Windows) or **2.21 on macOS** (see pitfalls). Use a virtual environment outside the repository and outside cloud-synced folders |
+| Progress bars | **tqdm** (`tqdm.keras.TqdmCallback`): team rule that every training command shows a tqdm progress bar; Keras's own bar does not meet it |
 | Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
 
-## Machine pitfalls
+## Platform pitfalls
 
-- Henning's Windows laptop (checked 2026-12-01): i3-10110U, ~8 GB RAM, no dedicated GPU; Python 3.15.2 with pandas
-  and NumPy, but no TensorFlow/Keras yet. Full BERT fine-tuning is unlikely to be practical there.
+- macOS: keras-hub needs `tensorflow-text` there, and `tensorflow-text` 2.21.1 requires tensorflow < 2.22, so
+  install `"tensorflow>=2.21,<2.22"` (checked 2026-12-03).
+- macOS: TensorFlow trains on the CPU only. The Apple GPU plugin `tensorflow-metal` (1.2.0) has no build for
+  Python 3.13. Full fine-tuning is slow there (estimates in `TRAINING_LOG.md`).
+- Memory: 8 participants per step with every answer padded to 512 tokens was killed (out of memory) on a laptop
+  (`TRAINING_LOG.md`, R01). The script therefore uses 1 participant × 32 accumulation steps and pads each batch only
+  to its longest answer; both leave the model's maths unchanged.
 - On Windows, `data/raw` from the Mac copy is a small Mac symlink file, not a folder (only matters for re-running
   `scripts/`). The `._*` files in `data/` are macOS metadata and can be ignored.
 - TensorFlow >= 2.11 has no GPU support on native Windows (use WSL2 or Linux).
