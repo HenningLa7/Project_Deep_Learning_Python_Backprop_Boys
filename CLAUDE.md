@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-03
+**Last reviewed:** 2026-12-04
 
 ## Keep this file current
 
@@ -14,6 +14,8 @@ This file is the single source of truth for how we work. Agents maintain it:
   what changed.
 - Whenever a new convention, decision, dependency, command or pitfall comes up, add it here right away.
 - Keep it short and factual. Remove rules that no longer apply instead of piling up exceptions.
+- **Never write personal details of team members into this file** (names, computers, hardware, paths); see
+  "Public repository and personal information" below.
 - Update the **Last reviewed** date whenever you check or change this file.
 - Changes to this file are committed by a human, like every other change (see below).
 
@@ -76,14 +78,23 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
 | **Fri 18 Dec, 11:00** | Poster due (20 % of the grade) |
 | **Sun 20 Dec, 23:59** | GitHub repository + project notebook due (20 % of the grade) |
 
-## Public repository
+## Public repository and personal information (non-negotiable)
 
 The GitHub repository is **public**: anyone can read everything that is committed, including the history.
 
-- Never commit personal details: whose computer something ran on, hardware specs, user names, home-folder paths,
-  e-mail addresses, personal tool setups. Keep such notes out of the repository (e.g. in an agent's private memory).
-- Write documentation, logs and code so they hold for any team member's machine ("on a Mac, CPU only", not
-  whose laptop with which chip).
+- **No personal details of any team member, ever, in any file of this project:** not in this file, not in other
+  Markdown files, code, comments, docstrings, notebooks, logs, results files, HTML or any other document, and
+  not in printed output that ends up in a committed file. This includes names, user names, e-mail addresses,
+  home-folder paths, whose computer something ran on, hardware specs (CPU, RAM, GPU, chip, model), operating
+  system or software versions of a specific person's machine, and personal tool setups.
+- This rule also applies to files that are not committed yet: agents never write such details into any file in
+  the project folder.
+- Describe machines generically ("on a Mac, CPU only", "laptops without a GPU", "native Windows without WSL"),
+  so documentation, logs and code hold for any team member's machine.
+- If an agent finds personal details in a file, it tells the user and proposes removing them.
+- Only exception: the group member names in `README.md` and `start_test_script.py` (course requirement). They
+  were written by the team members themselves; agents never add to or copy from them.
+- Keep personal notes out of the repository (e.g. in an agent's private memory outside the project folder).
 - The data rules below apply on top of this.
 
 ## Data protection (non-negotiable)
@@ -184,7 +195,7 @@ Keep this section in sync with the repository.
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
 | `TRAINING_LOG.md` | Log of every training run (smoke tests, tryouts, final runs) with aggregate validation scores |
-| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`; see its docstring), `results/` (aggregate scores and loss curves per run; `replication_results.csv` with test MSE only after `--final`) |
+| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `results/` (aggregate scores and loss curves per run; `replication_results.csv` with test MSE only after `--final`) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |

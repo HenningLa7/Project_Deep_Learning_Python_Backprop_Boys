@@ -21,6 +21,7 @@ final run (`--final`).
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R05 | planned | Personality BERT, lower 8 layers + embeddings frozen | `--seeds 2 --epochs 10 --frozen-layers 8` | 2 × 10 | – | – | – | planned |
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R03 | 2026-12-03 | Personality BERT, head init = training mean | full run (5 seeds) | 5 × 20 | – | – | – | aborted (terminal closed) |
 | R02 | 2026-12-03 | Personality BERT (spec) | `--smoke` | 1 × 1 (32 participants) | 1.2 min | (6.861, 8 participants, 1 update) | – | ok |
@@ -64,6 +65,23 @@ final run (`--final`).
 
 ## Runs
 
+### R05: less overfitting by freezing the lower BERT layers (planned)
+
+- **Why:** R04 overfits strongly: training loss far below validation loss, best epoch around 7.
+- **Changes vs. R04:**
+  - Embeddings and the lower 8 of 12 encoder layers frozen; only layers 8–11 and the four heads are trained.
+  - 10 epochs instead of 20 (R04's best epoch was around 7).
+  - 2 seeds (0 and 1) instead of 4.
+  - Unchanged: heads, [CLS], learning rate 1e-5, batch 1 × 32 accumulation steps, best-epoch selection.
+- **Check first (no training):** `python replication/replication_script.py --check --frozen-layers 8`
+- **Command:** `python replication/replication_script.py --seeds 2 --epochs 10 --frozen-layers 8` (inside
+  `screen`, with `caffeinate -is` on a Mac)
+- **Expected time (Mac, CPU only):** ~75 min per seed, ~2.5 h in total (range 2–4.5 h). Based on R04 (~13 min
+  per epoch): the frozen layers still run forward, but need no backward pass.
+- **Expectation:** smaller gap between training and validation loss, later best epoch, and validation MSE at
+  least as good as R04 (0.174).
+- **Status:** planned. Results to be added after the run.
+- 
 ### R04: first full run, 2026-12-03 12:56 (stopped after 4 of 5 seeds, 2026-12-04)
 
 - **Branch / commit:** `first-training`. The run used the script as committed together with this entry (head
