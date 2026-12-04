@@ -21,9 +21,39 @@ final run (`--final`).
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
+| R03 | 2026-12-03 | Personality BERT, head init = training mean | full run (5 seeds) | 5 × 20 | – | – | – | aborted (terminal closed) |
 | R02 | 2026-12-03 | Personality BERT (spec) | `--smoke` | 1 × 1 (32 participants) | 1.2 min | (6.861, 8 participants, 1 update) | – | ok |
 | R01 | 2026-12-03 | Personality BERT (spec) | `--smoke` | 1 × 1 (32 participants) | – | – | – | killed (out of memory) |
 | R00 | 2026-12-03 | Personality BERT (spec) | pre-flight check, no training | – | – | – | – | ok |
+
+## Conclusions so far (after R04, 2026-12-04)
+
+1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
+   head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
+   needed and neither changes the model's maths: 1 participant per step with 32 accumulation steps plus
+   per-batch padding (memory, R01), and starting each head's bias at the trait's training mean (R02).
+2. **The model learns real signal from the transcripts.** Validation MSE 0.174 ± 0.006 (4 seeds) against 0.223
+   for the mean baseline: 22 % lower, and lower for all four traits. Extraversion gains the most (0.176 vs 0.282);
+   Conscientiousness barely beats the baseline (0.183 vs 0.190).
+3. **Not yet comparable with Zhang et al. (0.187).** Our numbers are on the validation set, and the best epoch was
+   chosen on those same 64 participants, so they are optimistic. Only the final test run (`--final`, 130
+   participants, used once) gives a fair comparison.
+4. **20 epochs are more than needed.** The training loss falls to ~0.025 per trait while the validation loss is
+   lowest around epoch 7 (3 of 4 seeds) and then drifts up: the model overfits after that. The 20 epochs follow
+   Jain et al. and stay for the replication; for the extensions, fewer epochs (e.g. 10) would roughly halve the
+   time per seed.
+5. **4 seeds are enough here.** The run was stopped during the 5th seed to save time. The mean over seeds varies
+   little (SD 0.006), so a 5th seed would hardly change it; per trait the seeds differ more (SD 0.013–0.021), so
+   small differences between traits should not be over-interpreted.
+
+**Next steps**
+
+- Final test evaluation of this model. Note: the script does not save trained weights, so `--final` trains all
+  seeds again before scoring the test set (~4.4 h per seed; `--final --seeds 4` matches this run). Saving the
+  best weights per seed locally (git-ignored, never committed) would avoid that; this belongs on a separate branch.
+- Twist: the same model trained on self-reports, and the two-head model (observer + self), compared on the same
+  validation and test participants.
 
 ## How to add a run
 
@@ -33,6 +63,45 @@ final run (`--final`).
 3. Commit the log together with the results files of that run.
 
 ## Runs
+
+### R04: first full run, 2026-12-03 12:56 (stopped after 4 of 5 seeds, 2026-12-04)
+
+- **Branch / commit:** `first-training`. The run used the script as committed together with this entry (head
+  init = training mean, results saved after every seed); it was not yet committed when the run started.
+- **Command:** `screen -S bert zsh -c '… caffeinate -is python replication/replication_script.py; exec zsh'`
+- **Changed vs. the spec:** head initialisation (our choice, see R02); 1 participant × 32 accumulation steps and
+  per-batch padding (same maths, see R01).
+- **Machine:** Mac, CPU only.
+- **Time:** 242–307 min per seed (mean 264 min); 17.6 h for seeds 0–3.
+- **Results files:** `replication/results/2026-12-03_1256_scores.csv`, `replication/results/2026-12-03_1256_history.csv`
+- **Validation MSE at the best epoch (64 participants):**
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | 20 | 0.160 | 0.178 | 0.145 | 0.210 | 0.173 |
+  | 1 | 7 | 0.190 | 0.194 | 0.182 | 0.164 | 0.182 |
+  | 2 | 7 | 0.149 | 0.166 | 0.172 | 0.187 | 0.168 |
+  | 3 | 7 | 0.188 | 0.166 | 0.155 | 0.170 | 0.170 |
+  | **Mean (SD)** | | **0.172** (0.021) | **0.176** (0.013) | **0.163** (0.016) | **0.183** (0.021) | **0.174** (0.006) |
+  | Mean baseline | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+- **Notes / what we learned:**
+  - The model beats the mean baseline on all four traits, by 22 % on the mean (0.174 vs 0.223). The gain is
+    largest for X (0.176 vs 0.282) and smallest for C (0.183 vs 0.190).
+  - Strong overfitting: the training loss per trait falls to ~0.025 by epoch 20, while the validation loss is
+    lowest around epoch 7 and then drifts up. Seed 0 is the exception: its best epoch is 20, but only just ahead
+    of epoch 9 (summed validation loss 0.6934 vs 0.6941).
+  - These validation numbers are **optimistic**: the best epoch is chosen on the same 64 participants it is scored
+    on. They cannot be compared with Zhang et al.'s 0.187 (test set) until the final run (`--final`).
+- **Status:** done. Seed 4 (started about 06:34 on 2026-12-04) was stopped by hand at about 10:00 to save time;
+  it saved nothing, so all numbers above are from seeds 0–3. Conclusions: see the top of this file.
+
+### R03: first full run, aborted, 2026-12-03
+
+- **Command:** `caffeinate -is python replication/replication_script.py` (all 5 seeds, 20 epochs).
+- **What happened:** the terminal window was closed by accident, which ends the process. No seed had finished,
+  so nothing was saved.
+- **Lesson:** start long runs inside `screen`, so they keep running when the terminal closes (see `CLAUDE.md`).
 
 ### R02: smoke test after the memory fix, 2026-12-03
 
@@ -49,6 +118,10 @@ final run (`--final`).
   a `tf.data.Dataset`; harmless (the dataset shuffles itself), now passed as `shuffle=False`.
 - **Open question before the first full run:** with lr 1e-5 and ~14 weight updates per epoch, the model must
   first learn the offset from 0 to ~3.5 before it can learn anything about personality.
+- **Decision (after R02):** head bias starts at the trait's training mean, head weights at N(0, 0.02) (our choice;
+  not reported by Jain or Zhang). Checked without training: the untrained model's validation MSE is 0.248
+  (H 0.192 / X 0.302 / A 0.215 / C 0.283), against 0.223 for the mean baseline. The script now also saves its
+  results after every seed.
 
 ### R01: smoke test, killed (out of memory), 2026-12-03
 

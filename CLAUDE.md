@@ -49,6 +49,8 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
     answer goes through it separately, max. 512 tokens (3 of 2,584 answers, all q5, are cut).
   - Cleaning as in Jain et al.: links and punctuation replaced by spaces.
   - Four separate heads: first hidden state ([CLS], **not** the pooled output) → Dense(1, linear), no extra dropout.
+  - Head initialisation (our choice, not reported by Jain or Zhang): bias = the trait's training mean, weights
+    N(0, 0.02). The untrained model then starts at the mean baseline instead of predicting ~0 (`TRAINING_LOG.md`, R02).
   - **The routing is fixed in code, not learned:** q3 text always goes to `head_H`, q4 to `head_X`, and so on.
     The encoder learns from all four answers; each head only from its own trait.
   - Loss: MSE per head, summed (Keras functional model with 4 inputs and 4 outputs).
@@ -146,7 +148,11 @@ staff member who signed it.
   `from tqdm.keras import TqdmCallback`.
 - **Every run goes into `TRAINING_LOG.md`:** smoke tests, tryouts, failed and final runs. Agents may fill in the
   entry from the results files the run wrote.
-- Long runs on macOS: put `caffeinate -i` in front of the command so the computer does not go to sleep.
+- Long runs on macOS: put `caffeinate -is` in front of the command so the computer does not go to sleep (only
+  works while plugged in, lid open).
+- Long runs: start them inside `screen` (built into macOS), because closing a terminal window kills the processes
+  started in it (`TRAINING_LOG.md`, R03). `screen -S bert` opens a session; `Ctrl+A`, then `D` detaches it (the run
+  goes on); `screen -r bert` brings it back with the progress bar.
 
 ## Answering questions: source and inference rule
 

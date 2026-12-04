@@ -108,7 +108,8 @@ def targets(data):
     return {trait: data[f"p_{trait}_observer"].to_numpy("float32") for trait in QUESTIONS}
 
 
-def build_model():
+def build_model(train_mean):
+    """BERT + four linear heads. train_mean: training-set mean of each trait, used to initialise the head biases."""
     backbone = keras_hub.models.BertBackbone.from_preset(PRESET)  # shared, nothing frozen
     inputs, outputs = {}, {}
     for trait, question in QUESTIONS.items():
@@ -118,7 +119,16 @@ def build_model():
             # None = any length up to MAX_TOKENS, because make_dataset() trims the padding.
             inputs[key] = question_inputs[name] = keras.Input((None,), dtype="int32", name=key)
         cls = backbone(question_inputs)["sequence_output"][:, 0, :]  # [CLS], not the pooled output
-        outputs[trait] = keras.layers.Dense(1, dtype="float32", name=f"head_{trait}")(cls)
+        # Head initialisation (our choice; Jain et al. and Zhang et al. do not report it): the bias starts at the
+        # trait's training mean and the weights start small (BERT's own N(0, 0.02)). The model then starts at the
+        # mean baseline instead of predicting ~0 on a 1-5 scale, so training learns differences between people
+        # instead of first spending many of its few weight updates (lr 1e-5) on the offset.
+        head = keras.layers.Dense(
+            1, dtype="float32", name=f"head_{trait}",
+            kernel_initializer=keras.initializers.TruncatedNormal(stddev=0.02),
+            bias_initializer=keras.initializers.Constant(float(train_mean[trait])),
+        )
+        outputs[trait] = head(cls)
 
     model = keras.Model(inputs, outputs)
     model.compile(
@@ -199,7 +209,7 @@ def main():
         print(f"\n=== Seed {seed} ===")
         keras.backend.clear_session()
         keras.utils.set_random_seed(seed)
-        model = build_model()
+        model = build_model(train_mean)
         # patience=epochs: always train all epochs; at the end Keras restores the weights of the epoch with the
         # lowest validation loss (the summed MSE, so the same epoch as the lowest mean MSE).
         keep_best = keras.callbacks.EarlyStopping("val_loss", patience=epochs, restore_best_weights=True)
@@ -233,6 +243,12 @@ def main():
             print("Test MSE:", {k: round(v, 3) for k, v in test_scores.items()})
         score_rows.append(row)
 
+        if not args.smoke:  # save after every seed, so a crash late in a long run does not lose the earlier seeds
+            RESULTS_DIR.mkdir(exist_ok=True)
+            pd.DataFrame(score_rows).round(4).to_csv(RESULTS_DIR / f"{run_name}_scores.csv", index=False)
+            pd.concat(history_tables).round(4).to_csv(RESULTS_DIR / f"{run_name}_history.csv", index=False)
+            print(f"Saved seed {seed} to {RESULTS_DIR.name}/{run_name}_scores.csv and _history.csv")
+
     scores = pd.DataFrame(score_rows)
     val_summary = summarise(scores, "val_", baseline_val)
     print(f"\nValidation MSE ({len(val)} participants, {len(seeds)} seed(s))\n{val_summary.round(3).to_string()}")
@@ -241,9 +257,6 @@ def main():
         print("\nSmoke test finished, nothing saved. Add a short entry to TRAINING_LOG.md (time per batch).")
         return
 
-    RESULTS_DIR.mkdir(exist_ok=True)
-    scores.round(4).to_csv(RESULTS_DIR / f"{run_name}_scores.csv", index=False)
-    pd.concat(history_tables).round(4).to_csv(RESULTS_DIR / f"{run_name}_history.csv", index=False)
     if args.final:
         baseline_test = mse(test, {t: np.full(len(test), train_mean[t]) for t in QUESTIONS})
         test_summary = summarise(scores, "test_", baseline_test, zhang=ZHANG_MSE)
