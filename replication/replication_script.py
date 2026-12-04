@@ -36,6 +36,11 @@ os.environ["KERAS_BACKEND"] = "tensorflow"
 warnings.filterwarnings("ignore", message=r"Gradients do not exist for variables \['pooled_dense/kernel', "
                                           r"'pooled_dense/bias'\]")
 
+# The heads read the [CLS] hidden state, not BERT's pooled output, so the pooler layer never gets a gradient.
+# Keras warns about that; the warning is expected, so hide exactly this one (other missing gradients still warn).
+warnings.filterwarnings("ignore", message=r"Gradients do not exist for variables \['pooled_dense/kernel', "
+                                          r"'pooled_dense/bias'\]")
+
 import keras
 import keras_hub
 import numpy as np

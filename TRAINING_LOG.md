@@ -81,7 +81,7 @@ final run (`--final`).
 - **Expectation:** smaller gap between training and validation loss, later best epoch, and validation MSE at
   least as good as R04 (0.174).
 - **Status:** planned. Results to be added after the run.
-
+- 
 ### R04: first full run, 2026-12-03 12:56 (stopped after 4 of 5 seeds, 2026-12-04)
 
 - **Branch / commit:** `first-training`. The run used the script as committed together with this entry (head
