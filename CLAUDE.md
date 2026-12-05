@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-04
+**Last reviewed:** 2026-12-05
 
 ## Keep this file current
 
@@ -205,14 +205,14 @@ Keep this section in sync with the repository.
 | Scope | Packages |
 |---|---|
 | Analysis and models | Python standard library, pandas, NumPy, Keras (TensorFlow backend), KerasHub |
-| Replication environment | Python 3.12 or 3.13, keras 3.15, keras-hub 0.33, pandas, tqdm; tensorflow 2.22 (Linux/Windows) or **2.21 on macOS** (see pitfalls). Use a virtual environment outside the repository and outside cloud-synced folders |
+| Replication environment | Python 3.12 or 3.13, keras 3.15, keras-hub 0.33, pandas, tqdm; **tensorflow 2.21** on all platforms (see pitfalls). Use a virtual environment outside the repository and outside cloud-synced folders |
 | Progress bars | **tqdm** (`tqdm.keras.TqdmCallback`): team rule that every training command shows a tqdm progress bar; Keras's own bar does not meet it |
 | Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
 
 ## Platform pitfalls
 
-- macOS: keras-hub needs `tensorflow-text` there, and `tensorflow-text` 2.21.1 requires tensorflow < 2.22, so
-  install `"tensorflow>=2.21,<2.22"` (checked 2026-12-03).
+- macOS and Linux/WSL2: keras-hub needs `tensorflow-text`, and `tensorflow-text` 2.21.1 requires tensorflow < 2.22, so
+  install `"tensorflow>=2.21,<2.22"` (checked 2026-12-03 on macOS, 2026-12-04 on WSL2 Ubuntu).
 - macOS: TensorFlow trains on the CPU only. The Apple GPU plugin `tensorflow-metal` (1.2.0) has no build for
   Python 3.13. Full fine-tuning is slow there (estimates in `TRAINING_LOG.md`).
 - Memory: 8 participants per step with every answer padded to 512 tokens was killed (out of memory) on a laptop
@@ -221,5 +221,8 @@ Keep this section in sync with the repository.
 - On Windows, `data/raw` from the Mac copy is a small Mac symlink file, not a folder (only matters for re-running
   `scripts/`). The `._*` files in `data/` are macOS metadata and can be ignored.
 - TensorFlow >= 2.11 has no GPU support on native Windows (use WSL2 or Linux).
+- WSL2 gets only half the laptop's RAM by default. With that limit, `--seeds 2` was killed (out of memory) when the
+  second seed's model was built (`TRAINING_LOG.md`, R05). Raise `memory=` in `%UserProfile%\.wslconfig`, or run one
+  seed per process.
 - keras-hub 0.33 on native Windows cannot download tokenizer vocabularies (it puts backslashes into the download
   path: "`assets\tokenizer\vocabulary.txt` doesn't exist"). Run on Linux, WSL2 or macOS.

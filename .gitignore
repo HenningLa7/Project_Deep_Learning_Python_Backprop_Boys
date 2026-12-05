@@ -240,3 +240,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Windows/WSL setup helpers (personal, not part of the project)
+/.gitattributes
+/replication/setup_wsl.sh
