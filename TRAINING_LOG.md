@@ -21,6 +21,7 @@ final run (`--final`).
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R05 | 2026-12-04 | Personality BERT, lower 8 layers + embeddings frozen | `--smoke`, then `--seeds 1 --epochs 10 --frozen-layers 8`, in `screen` | 1 × 10 | 102 min | **0.173** (1 seed) | 0.155 / 0.178 / 0.167 / 0.191 | done |
 | R05 | 2026-12-04 | Personality BERT, lower 8 layers + embeddings frozen | `--seeds 2 --epochs 10 --frozen-layers 8` | 1 × 10 (seed 1 killed) | ~6.0 h per seed (WSL2, CPU) | 0.173 (1 seed) | 0.155 / 0.178 / 0.167 / 0.191 | partial: seed 0 done, seed 1 killed (out of memory) |
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R03 | 2026-12-03 | Personality BERT, head init = training mean | full run (5 seeds) | 5 × 20 | – | – | – | aborted (terminal closed) |
@@ -72,6 +73,43 @@ final run (`--final`).
 
 ## Runs
 
+### R05: less overfitting by freezing the lower BERT layers, 2026-12-04 18:55
+
+- **Why:** R04 overfits strongly: training loss far below validation loss, best epoch around 7.
+- **Branch / commit:** `TryoutSession`, based on `f4806ff`, with uncommitted changes that do not touch the model:
+  `report.py` (learning curves, comparison with Zhang et al.) and the duplicated warnings filter removed.
+- **Changes vs. R04:**
+  - Embeddings and the lower 8 of 12 encoder layers frozen; only layers 8–11 and the four heads are trained
+    (28.9 M of 109.5 M parameters trainable).
+  - 10 epochs instead of 20 (R04's best epoch was around 7).
+  - 1 seed (0) instead of 4; the plan was 2 seeds.
+  - Unchanged: heads, [CLS], learning rate 1e-5, batch 1 × 32 accumulation steps, best-epoch selection.
+- **Check first (no training):** `python replication/replication_script.py --check --frozen-layers 8`: ok.
+- **Command:** inside `screen`, `caffeinate -is python replication/replication_script.py --smoke && caffeinate -is
+  python replication/replication_script.py --seeds 1 --epochs 10 --frozen-layers 8`. The smoke test passed (the
+  run only starts if it succeeds); its output was not kept.
+- **Machine:** Mac, CPU only.
+- **Time:** 102 min for the seed. Epochs 1–5 took ~7.5 min each, epochs 6–10 ~13 min each (reason unknown; the
+  first half matches the expected saving from the frozen layers).
+- **Validation MSE at the best epoch (64 participants, 1 seed):** H 0.155 / X 0.178 / A 0.167 / C 0.191 /
+  mean 0.173. Mean baseline: 0.196 / 0.282 / 0.222 / 0.190 / 0.223.
+- **Best epoch:** 9 of 10 (validation mean 0.177 at epoch 8, 0.173 at 9, 0.175 at 10).
+- **Results files:** `replication/results/2026-12-04_1855_scores.csv`, `_history.csv`, `_curves.png`,
+  `_vs_zhang.csv`
+- **Notes / what we learned:**
+  - **Less overfitting, same score.** At the best epoch the gap between training and validation MSE is 0.028
+    (0.145 vs 0.173), against 0.055 in R04 (0.119 vs 0.174 at epoch 7, mean of 4 seeds). The validation mean is
+    the same as R04's (0.173 vs 0.174 ± 0.006): freezing makes training cheaper and calmer, not better.
+  - C is not better than the mean baseline (0.191 vs 0.190); in R04 it was slightly better (0.183).
+  - **Comparison with Zhang et al. (preview: our validation set vs. their test set, 95 % bootstrap CI):**
+    mean 0.173 [0.142, 0.206] vs 0.187, no clear difference. Per trait the pattern differs: A is clearly worse
+    (0.167 vs 0.090, Zhang outside our CI), X clearly better (0.178 vs 0.292), H and C no clear difference.
+    Zhang's model is very good on H and A and worse than the mean baseline on X and C; ours is moderately good on
+    H, X and A. The means agree, but the trait profiles do not.
+  - The CI test is weak with 64 participants: even the mean baseline (0.223, CI 0.185–0.263) shows "no clear
+    difference" from Zhang's mean of 0.187.
+  - One seed only: in R04 the seeds differed by SD 0.013–0.021 per trait, so the per-trait numbers are uncertain.
+- **Status:** done.
 ### R05: less overfitting by freezing the lower BERT layers, 2026-12-04 13:21 (seed 0 only)
 
 - **Why:** R04 overfits strongly: training loss far below validation loss, best epoch around 7.

@@ -1,0 +1,2 @@
+seed,epochs,frozen_layers,best_epoch,minutes,val_H,val_X,val_A,val_C,val_mean
+0,10,8,9,102.1,0.1554,0.1782,0.167,0.191,0.1729
