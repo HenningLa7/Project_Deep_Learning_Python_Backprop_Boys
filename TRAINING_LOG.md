@@ -22,13 +22,14 @@ final run (`--final`).
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
 | R05 | 2026-12-04 | Personality BERT, lower 8 layers + embeddings frozen | `--smoke`, then `--seeds 1 --epochs 10 --frozen-layers 8`, in `screen` | 1 × 10 | 102 min | **0.173** (1 seed) | 0.155 / 0.178 / 0.167 / 0.191 | done |
+| R05 | 2026-12-04 | Personality BERT, lower 8 layers + embeddings frozen | `--seeds 2 --epochs 10 --frozen-layers 8` | 1 × 10 (seed 1 killed) | ~6.0 h per seed (WSL2, CPU) | 0.173 (1 seed) | 0.155 / 0.178 / 0.167 / 0.191 | partial: seed 0 done, seed 1 killed (out of memory) |
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R03 | 2026-12-03 | Personality BERT, head init = training mean | full run (5 seeds) | 5 × 20 | – | – | – | aborted (terminal closed) |
 | R02 | 2026-12-03 | Personality BERT (spec) | `--smoke` | 1 × 1 (32 participants) | 1.2 min | (6.861, 8 participants, 1 update) | – | ok |
 | R01 | 2026-12-03 | Personality BERT (spec) | `--smoke` | 1 × 1 (32 participants) | – | – | – | killed (out of memory) |
 | R00 | 2026-12-03 | Personality BERT (spec) | pre-flight check, no training | – | – | – | – | ok |
 
-## Conclusions so far (after R04, 2026-12-04)
+## Conclusions so far (after R05, 2026-12-05)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -47,8 +48,15 @@ final run (`--final`).
 5. **4 seeds are enough here.** The run was stopped during the 5th seed to save time. The mean over seeds varies
    little (SD 0.006), so a 5th seed would hardly change it; per trait the seeds differ more (SD 0.013–0.021), so
    small differences between traits should not be over-interpreted.
+6. **Freezing the lower 8 layers removes most of the overfitting, but not the error (R05, 1 seed).** The gap
+   between training and validation loss shrinks to about a third, the best epoch moves from ~7 to 9, yet the
+   validation MSE stays at 0.173. Conscientiousness stays at the mean baseline in both runs. R04 remains the
+   replication; R05 is a robustness check.
 
 **Next steps**
+
+- R05: run a second seed (needs a script change or more WSL memory, see the R05 entry) and try more epochs or
+  fewer frozen layers.
 
 - Final test evaluation of this model. Note: the script does not save trained weights, so `--final` trains all
   seeds again before scoring the test set (~4.4 h per seed; `--final --seeds 4` matches this run). Saving the
@@ -102,6 +110,65 @@ final run (`--final`).
     difference" from Zhang's mean of 0.187.
   - One seed only: in R04 the seeds differed by SD 0.013–0.021 per trait, so the per-trait numbers are uncertain.
 - **Status:** done.
+### R05: less overfitting by freezing the lower BERT layers, 2026-12-04 13:21 (seed 0 only)
+
+- **Why:** R04 overfits strongly: training loss far below validation loss, best epoch around 7.
+- **Branch / commit:** `replication_attempt_2`, script as committed in `7f24e79`.
+- **Changes vs. R04:**
+  - Embeddings and the lower 8 of 12 encoder layers frozen; only layers 8–11 and the four heads are trained
+    (28.9 M of 109.5 M parameters, from `--check --frozen-layers 8`).
+  - 10 epochs instead of 20 (R04's best epoch was around 7).
+  - 2 seeds (0 and 1) planned instead of 4.
+  - Unchanged: heads, [CLS], learning rate 1e-5, batch 1 × 32 accumulation steps, best-epoch selection.
+- **Command:** `python replication/replication_script.py --seeds 2 --epochs 10 --frozen-layers 8` (inside `screen`)
+- **Machine:** Windows laptop, WSL2 (Ubuntu 24.04), CPU only, WSL's default memory limit; TensorFlow 2.21.
+- **Time:** seed 0: 363 min (~36 min per epoch; first epoch 44 min). Not comparable with R04's times, which were
+  measured on a different machine (Mac).
+- **What happened:** seed 0 finished and was saved. Seed 1 was killed by the system right after `=== Seed 1 ===`
+  (`Out of memory: Killed process … python`): building the second model while the first one's memory was not yet
+  freed went over WSL's memory limit. So the run has **one seed** only.
+- **Results files:** `replication/results/2026-12-04_1321_scores.csv`, `replication/results/2026-12-04_1321_history.csv`
+- **Validation MSE at the best epoch (64 participants, seed 0):**
+
+  | | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | R05, seed 0 | 9 | 0.155 | 0.178 | 0.167 | 0.191 | **0.173** |
+  | R04, seed 0 (same seed) | 20 | 0.160 | 0.178 | 0.145 | 0.210 | 0.173 |
+  | R04, mean of 4 seeds | 7 (3 of 4) | 0.172 | 0.176 | 0.163 | 0.183 | 0.174 |
+  | Mean baseline | – | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+- **Overfitting (summed loss over the four heads; training loss is measured with dropout on, so it reads a bit high):**
+
+  | | Training loss | Validation loss | Gap |
+  |---|---|---|---|
+  | R05 seed 0, best epoch (9) | 0.581 | 0.692 | **0.11** |
+  | R05 seed 0, epoch 10 | 0.579 | 0.698 | 0.12 |
+  | R04 seed 0, epoch 9 (same seed and epoch) | 0.343 | 0.694 | 0.35 |
+  | R04, epoch 10 (mean of 4 seeds) | 0.297 | 0.729 | 0.43 |
+  | R04 seeds 1–3, best epoch (7) | 0.477 | 0.694 | 0.22 |
+
+- **Findings:**
+  1. **Overfitting is much smaller.** At the same epoch the gap between training and validation loss is about a
+     third of R04's (0.11 vs 0.35 for seed 0 at epoch 9), and the training loss falls slowly instead of collapsing.
+     The best epoch moved from ~7 to 9, as expected.
+  2. **But validation MSE did not improve.** 0.173, the same as R04 (seed 0: 0.173; mean of 4 seeds: 0.174 ± 0.006).
+     Freezing stopped the model from memorising the training set, but did not make it predict the validation set
+     better. Per trait, H looks better (0.155 vs 0.172) and A and C slightly worse, but with one seed these
+     differences are within R04's seed-to-seed spread (SD 0.013–0.021 per trait).
+  3. **The model is not finished learning after 10 epochs.** The validation loss still falls until epoch 9
+     (0.741 at epoch 5 → 0.692 at epoch 9); only A rises at epoch 10 (0.167 → 0.178), while H and X are still
+     falling. Unlike R04, R05 stopped while still improving, not because it overfitted.
+  4. **Conscientiousness learns nothing.** Its validation loss stays at 0.186–0.194 in every epoch, about the mean
+     baseline (0.190). R04 showed the same (0.183). The C answer (q6) seems to carry little usable signal for this model.
+- **Next steps:**
+  - **Get a second seed.** `--seeds 1` would repeat seed 0, so the script needs a way to run only seed 1 (e.g. a
+    `--first-seed` option), or to free memory between seeds (`del model`, `gc.collect()` before the next seed);
+    alternatively, give WSL more memory (`memory=` in `%UserProfile%\.wslconfig`). Small code change, separate branch.
+  - **Try more epochs with freezing,** e.g. `--epochs 15 --frozen-layers 8`, since the validation loss was still
+    falling; or freeze fewer layers (e.g. `--frozen-layers 4`) as a middle ground between R04 and R05.
+  - **Keep R04 (full fine-tuning) as the replication.** It follows Jain et al., and R05 shows no accuracy gain.
+    Freezing can be reported as a check: it removes most of the overfitting without changing the validation MSE.
+  - Report the C result on the poster: neither variant beats the mean baseline for Conscientiousness.
 
 ### R04: first full run, 2026-12-03 12:56 (stopped after 4 of 5 seeds, 2026-12-04)
 
