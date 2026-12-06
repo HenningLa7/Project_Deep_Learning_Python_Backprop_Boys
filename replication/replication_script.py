@@ -13,7 +13,12 @@ Training is started by a team member in their own terminal, never by an AI agent
     python replication/replication_script.py --seeds 1   # tryout with one seed (validation MSE only)
     python replication/replication_script.py             # all seeds (validation MSE only)
     python replication/replication_script.py --final     # all seeds + test MSE, r and R²: only once, at the end
-Each run (except --smoke) writes aggregate scores to replication/results/. Log every run in TRAINING_LOG.md.
+Each run (except --smoke and --check) writes aggregate results to replication/results/, named by its start time:
+    <run>_scores.csv     MSE per seed (validation; test only in the final run)
+    <run>_history.csv    training and validation loss per epoch and seed
+    <run>_curves.png     learning curves: training and validation MSE per epoch (made by report.py)
+    <run>_vs_zhang.csv   our MSE with a 95 % confidence interval next to Zhang et al.'s (made by report.py)
+Log every run in TRAINING_LOG.md.
 
 Variants (the defaults reproduce the replication: nothing frozen, 20 epochs):
     --epochs N          train N epochs instead of 20
@@ -36,17 +41,16 @@ os.environ["KERAS_BACKEND"] = "tensorflow"
 warnings.filterwarnings("ignore", message=r"Gradients do not exist for variables \['pooled_dense/kernel', "
                                           r"'pooled_dense/bias'\]")
 
-# The heads read the [CLS] hidden state, not BERT's pooled output, so the pooler layer never gets a gradient.
-# Keras warns about that; the warning is expected, so hide exactly this one (other missing gradients still warn).
-warnings.filterwarnings("ignore", message=r"Gradients do not exist for variables \['pooled_dense/kernel', "
-                                          r"'pooled_dense/bias'\]")
-
 import keras
 import keras_hub
 import numpy as np
 import pandas as pd
 import tensorflow as tf
 from tqdm.keras import TqdmCallback  # progress bar for epochs and batches
+
+# report.py sits next to this script: learning curves and the comparison with Zhang et al.
+# Imported here at the top, so a missing package (matplotlib) stops the script before training, not after it.
+from report import ZHANG_MSE, compare_with_zhang, plot_learning_curves
 
 
 # =====================================================================================================
@@ -71,8 +75,7 @@ SMOKE_TRAIN, SMOKE_VAL = 32, 8    # --smoke: 32 participants = exactly one accum
 # Fixed routing: which question's answer predicts which trait.
 QUESTIONS = {"H": "q3", "X": "q4", "A": "q5", "C": "q6"}
 
-# Test MSE of Personality BERT reported by Zhang et al. (2026), Table 5. This is the score to compare with.
-ZHANG_MSE = {"H": 0.117, "X": 0.292, "A": 0.090, "C": 0.250, "mean": 0.187}
+# The score to compare with, Zhang et al.'s test MSE (ZHANG_MSE), is set in report.py, next to the comparison code.
 
 # Speed-ups that do not change the model: mixed precision (16-bit floats) and XLA compilation.
 # We only use them on an NVIDIA GPU, because the Apple GPU does not support them reliably.
@@ -290,6 +293,9 @@ score_rows = []      # one row per seed: best epoch, minutes, validation MSE (an
 history_tables = []  # losses per epoch and seed, for learning curves
 correlations = []    # test correlation (r) per seed (final run only)
 r_squared = []       # test R² per seed (final run only)
+# Predictions per seed, kept in memory for the comparison with Zhang et al. (section 9). Never saved to a file.
+val_predictions_per_seed = []
+test_predictions_per_seed = []  # final run only
 for seed in seeds:
     print(f"\n=== Seed {seed} ===")
 
@@ -415,7 +421,9 @@ for seed in seeds:
         "minutes": round(minutes, 1),
     }
     print("Scoring the validation set ...")
-    val_scores = mse(val, model.predict(make_dataset(x_val), verbose=0))
+    val_predictions = model.predict(make_dataset(x_val), verbose=0)
+    val_predictions_per_seed.append(val_predictions)
+    val_scores = mse(val, val_predictions)
     for key, value in val_scores.items():
         row[f"val_{key}"] = value
     print(f"Best epoch {best_epoch}, validation MSE:", {key: round(value, 3) for key, value in val_scores.items()})
@@ -424,6 +432,7 @@ for seed in seeds:
         # --- Evaluate on the test set (final run only) ---
         # The test set is only used here, after training and epoch selection are finished.
         test_predictions = model.predict(make_dataset(x_test), verbose=0)
+        test_predictions_per_seed.append(test_predictions)
         test_scores = mse(test, test_predictions)
         for key, value in test_scores.items():
             row[f"test_{key}"] = value
@@ -501,8 +510,30 @@ if args.final:
     summary.round(4).to_csv(Path(__file__).with_name("replication_results.csv"))
     fit_summary.round(4).to_csv(Path(__file__).with_name("replication_results_r_r2.csv"))
 
+
+# =====================================================================================================
+# 9. How close are we to Zhang et al.? And the learning curves (both made by report.py).
+# This runs last, after all the results files above are saved, so an error here cannot lose any results.
+# =====================================================================================================
+# The final run compares on the test set, like Zhang et al. All other runs use the validation set as a preview:
+# those are other participants than Zhang's test set, so the comparison is only a rough indication.
+if args.final:
+    comparison = compare_with_zhang(targets(test), test_predictions_per_seed)
+    comparison_note = f"test set, {len(test)} participants"
+else:
+    comparison = compare_with_zhang(y_val, val_predictions_per_seed)
+    comparison_note = f"validation set, {len(val)} participants: a preview, Zhang et al. report test MSE"
+print(f"\nHow close are we to Zhang et al.? ({comparison_note}, {len(seeds)} seed(s))\n"
+      f"{comparison.round(3).to_string()}")
+
+if not args.smoke:
+    comparison.round(4).to_csv(RESULTS_DIR / f"{run_name}_vs_zhang.csv")
+    curves_title = f"Run {run_name}: {len(seeds)} seed(s), {epochs} epochs, {args.frozen_layers} frozen layers"
+    plot_learning_curves(pd.concat(history_tables), baseline_val, RESULTS_DIR / f"{run_name}_curves.png",
+                         title=curves_title)
+
 if args.smoke:
     print("\nSmoke test finished, nothing saved. Add a short entry to TRAINING_LOG.md (time per batch).")
 else:
-    print(f"\nSaved {run_name}_scores.csv and {run_name}_history.csv in {RESULTS_DIR}. "
+    print(f"\nSaved in {RESULTS_DIR}: {run_name}_scores.csv, _history.csv, _curves.png and _vs_zhang.csv. "
           "Add this run to TRAINING_LOG.md.")
