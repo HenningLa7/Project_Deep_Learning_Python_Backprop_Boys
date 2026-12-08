@@ -197,7 +197,7 @@ Keep this section in sync with the repository.
 | `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
-| `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
+| `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data. Exception: `prefill_cache.py` is the native-Windows setup step for the replication (see Platform pitfalls) |
 
 ## Dependencies
 
@@ -224,5 +224,8 @@ Keep this section in sync with the repository.
 - WSL2 gets only half the laptop's RAM by default. With that limit, `--seeds 2` was killed (out of memory) when the
   second seed's model was built (`replication/training_documentation.md`, R05). Raise `memory=` in `%UserProfile%\.wslconfig`, or run one
   seed per process.
-- keras-hub 0.33 on native Windows cannot download tokenizer vocabularies (it puts backslashes into the download
-  path: "`assets\tokenizer\vocabulary.txt` doesn't exist"). Run on Linux, WSL2 or macOS.
+- keras-hub 0.33 on native Windows cannot download tokenizer vocabularies by itself (it puts backslashes into the
+  download path: "`assets\tokenizer\vocabulary.txt` doesn't exist"). Native Windows works after running
+  `python scripts/prefill_cache.py` once per machine: it fills the kagglehub cache using forward-slash paths, so
+  `from_preset` finds the files locally (checked 2026-12-08: `--check` and `--smoke` pass; CPU only, ~7 min per
+  epoch on 32 participants, see the setup note in `replication/training_documentation.md`).

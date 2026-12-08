@@ -116,6 +116,29 @@ Template:
 - **Notes / what we learned:**
 ```
 
+## Setup notes
+
+### Setup note: native Windows (2026-12-08)
+
+Not a numbered run (run numbers are assigned per branch by the team); it records that the replication works on
+native Windows and how fast it is there.
+
+- **Why:** keras-hub 0.33 could not download the tokenizer vocabulary on native Windows (backslash path, see
+  Platform pitfalls in `CLAUDE.md`).
+- **Setup:** `python scripts/prefill_cache.py` once (fills the kagglehub cache with forward-slash paths), then
+  `python replication/replication_script.py --check`, then `--smoke`.
+- **Command (smoke test):** `python replication/replication_script.py --smoke`
+- **Changed vs. the spec:** nothing (smoke test: 1 epoch on 32 training participants).
+- **Machine:** native Windows, laptop, CPU only (TensorFlow >= 2.11 has no GPU support on native Windows).
+- **Time:** 7 min 19 s for the epoch (439 s per epoch on 32 participants).
+- **Results:** ran without errors; it is a setup check, so no validation scores are reported.
+- **Notes:**
+  - Native Windows works once the cache is pre-filled: `--check` (forward pass) and `--smoke` both pass.
+  - **Extrapolation, not measured:** 439 s for 32 participants is about 13.7 s per participant-epoch, so a full
+    epoch on 452 training participants would take roughly 439 × 452 / 32 ≈ 6,200 s, about 100 min
+    `[Inference, 40 %]`. This assumes the 32-participant subset is typical and that time scales linearly. On this
+    kind of machine full fine-tuning runs are impractical; use `--frozen-layers 8` or a faster machine.
+
 ## Runs
 
 ### R05: less overfitting by freezing the lower BERT layers, 2026-12-04 18:55
