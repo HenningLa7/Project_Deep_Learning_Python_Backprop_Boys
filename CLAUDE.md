@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-05
+**Last reviewed:** 2026-12-08
 
 ## Keep this file current
 
@@ -52,7 +52,7 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
   - Cleaning as in Jain et al.: links and punctuation replaced by spaces.
   - Four separate heads: first hidden state ([CLS], **not** the pooled output) → Dense(1, linear), no extra dropout.
   - Head initialisation (our choice, not reported by Jain or Zhang): bias = the trait's training mean, weights
-    N(0, 0.02). The untrained model then starts at the mean baseline instead of predicting ~0 (`TRAINING_LOG.md`, R02).
+    N(0, 0.02). The untrained model then starts at the mean baseline instead of predicting ~0 (`replication/training_documentation.md`, R02).
   - **The routing is fixed in code, not learned:** q3 text always goes to `head_H`, q4 to `head_X`, and so on.
     The encoder learns from all four answers; each head only from its own trait.
   - Loss: MSE per head, summed (Keras functional model with 4 inputs and 4 outputs).
@@ -157,12 +157,12 @@ staff member who signed it.
 - **Every training command shows a tqdm progress bar** (epochs and batches), so whoever runs it sees progress and
   time left. In Keras: `model.fit(..., verbose=0, callbacks=[TqdmCallback(verbose=1)])` with
   `from tqdm.keras import TqdmCallback`.
-- **Every run goes into `TRAINING_LOG.md`:** smoke tests, tryouts, failed and final runs. Agents may fill in the
+- **Every run goes into `replication/training_documentation.md`:** smoke tests, tryouts, failed and final runs. Agents may fill in the
   entry from the results files the run wrote.
 - Long runs on macOS: put `caffeinate -is` in front of the command so the computer does not go to sleep (only
   works while plugged in, lid open).
 - Long runs: start them inside `screen` (built into macOS), because closing a terminal window kills the processes
-  started in it (`TRAINING_LOG.md`, R03). `screen -S bert` opens a session; `Ctrl+A`, then `D` detaches it (the run
+  started in it (`replication/training_documentation.md`, R03). `screen -S bert` opens a session; `Ctrl+A`, then `D` detaches it (the run
   goes on); `screen -r bert` brings it back with the progress bar.
 
 ## Answering questions: source and inference rule
@@ -194,8 +194,7 @@ Keep this section in sync with the repository.
 | `README.md` | Project title and group members |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
-| `TRAINING_LOG.md` | Log of every training run (smoke tests, tryouts, final runs) with aggregate validation scores |
-| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv`, `_history.csv`, `_curves.png`, `_vs_zhang.csv`; `replication_results.csv` with test MSE only after `--final`) |
+| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv`, `_history.csv`, `_curves.png`, `_vs_zhang.csv`; `replication_results.csv` with test MSE only after `--final`) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
@@ -216,15 +215,15 @@ Keep this section in sync with the repository.
 - macOS and Linux/WSL2: keras-hub needs `tensorflow-text`, and `tensorflow-text` 2.21.1 requires tensorflow < 2.22, so
   install `"tensorflow>=2.21,<2.22"` (checked 2026-12-03 on macOS, 2026-12-04 on WSL2 Ubuntu).
 - macOS: TensorFlow trains on the CPU only. The Apple GPU plugin `tensorflow-metal` (1.2.0) has no build for
-  Python 3.13. Full fine-tuning is slow there (estimates in `TRAINING_LOG.md`).
+  Python 3.13. Full fine-tuning is slow there (estimates in `replication/training_documentation.md`).
 - Memory: 8 participants per step with every answer padded to 512 tokens was killed (out of memory) on a laptop
-  (`TRAINING_LOG.md`, R01). The script therefore uses 1 participant × 32 accumulation steps and pads each batch only
+  (`replication/training_documentation.md`, R01). The script therefore uses 1 participant × 32 accumulation steps and pads each batch only
   to its longest answer; both leave the model's maths unchanged.
 - On Windows, `data/raw` from the Mac copy is a small Mac symlink file, not a folder (only matters for re-running
   `scripts/`). The `._*` files in `data/` are macOS metadata and can be ignored.
 - TensorFlow >= 2.11 has no GPU support on native Windows (use WSL2 or Linux).
 - WSL2 gets only half the laptop's RAM by default. With that limit, `--seeds 2` was killed (out of memory) when the
-  second seed's model was built (`TRAINING_LOG.md`, R05). Raise `memory=` in `%UserProfile%\.wslconfig`, or run one
+  second seed's model was built (`replication/training_documentation.md`, R05). Raise `memory=` in `%UserProfile%\.wslconfig`, or run one
   seed per process.
 - keras-hub 0.33 on native Windows cannot download tokenizer vocabularies (it puts backslashes into the download
   path: "`assets\tokenizer\vocabulary.txt` doesn't exist"). Run on Linux, WSL2 or macOS.
