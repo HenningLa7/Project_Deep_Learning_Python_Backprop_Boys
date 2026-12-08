@@ -95,7 +95,30 @@
 </table></div>
 
 <!-- ============================================================ -->
-<h2>3. Our model</h2>
+<h2>3. The targets</h2>
+
+<p>Observer ratings of the four personality questions (all 646 participants), our regression targets; 1&ndash;5 BARS scale (one decimal allowed, aggregated over raters).</p>
+<div class="wrap"><table>
+<tr><th>Trait</th><th>Column</th><th>Question</th><th>Scale</th><th>Mean</th><th>SD</th><th>Min</th><th>Max</th></tr>
+<tr><td>Honesty-Humility (H)</td><td><code>p_H_observer</code></td><td>q3</td><td>1&ndash;5</td><td>3.26</td><td>0.43</td><td>2.01</td><td>4.68</td></tr>
+<tr><td>Extraversion (X)</td><td><code>p_X_observer</code></td><td>q4</td><td>1&ndash;5</td><td>3.02</td><td>0.51</td><td>1.51</td><td>4.68</td></tr>
+<tr><td>Agreeableness (A)</td><td><code>p_A_observer</code></td><td>q5</td><td>1&ndash;5</td><td>3.34</td><td>0.46</td><td>1.93</td><td>4.46</td></tr>
+<tr><td>Conscientiousness (C)</td><td><code>p_C_observer</code></td><td>q6</td><td>1&ndash;5</td><td>3.31</td><td>0.47</td><td>2.07</td><td>4.79</td></tr>
+</table></div>
+
+<p>Self-reports of the same participants (twist); 1&ndash;5 BARS scale, one value per trait from a questionnaire. E and O are not part of the replication.</p>
+<div class="wrap"><table>
+<tr><th>Trait</th><th>Column</th><th>Scale</th><th>Mean</th><th>SD</th><th>Min</th><th>Max</th></tr>
+<tr><td>Honesty-Humility (H)</td><td><code>H_self</code></td><td>1&ndash;5</td><td>3.65</td><td>0.64</td><td>1.56</td><td>5.00</td></tr>
+<tr><td>Extraversion (X)</td><td><code>X_self</code></td><td>1&ndash;5</td><td>3.23</td><td>0.73</td><td>1.13</td><td>5.00</td></tr>
+<tr><td>Agreeableness (A)</td><td><code>A_self</code></td><td>1&ndash;5</td><td>3.25</td><td>0.65</td><td>1.25</td><td>4.88</td></tr>
+<tr><td>Conscientiousness (C)</td><td><code>C_self</code></td><td>1&ndash;5</td><td>3.87</td><td>0.55</td><td>1.69</td><td>5.00</td></tr>
+<tr><td>Emotionality (E)</td><td><code>E_self</code></td><td>1&ndash;5</td><td>3.29</td><td>0.65</td><td>1.44</td><td>4.94</td></tr>
+<tr><td>Openness (O)</td><td><code>O_self</code></td><td>1&ndash;5</td><td>3.77</td><td>0.63</td><td>1.38</td><td>5.00</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2>4. Our model</h2>
 
 <h3>Model architecture in words</h3>
 
@@ -116,7 +139,7 @@
 <tr><td>q6</td><td>disorganised work or workspace</td><td><code>head_C</code></td><td><code>p_C_observer</code> (Conscientiousness)</td></tr>
 </table></div>
 
-<h3>3.1 Architecture</h3>
+<h3>4.1 Architecture</h3>
 <div class="wrap">
 <svg viewBox="0 0 880 400" role="img" aria-label="Model diagram: each of the four answers is cleaned and tokenised, passed through one shared BERT encoder, and its CLS hidden state goes to its own linear head that predicts one trait.">
   <defs>
@@ -188,7 +211,7 @@
 <tr><td>Loss (training only)</td><td>The squared difference between prediction and observer rating, averaged over the batch and summed over the four traits. It updates the heads and the body.</td></tr>
 </table></div>
 
-<h3>3.2 Specification</h3>
+<h3>4.2 Specification</h3>
 <p><span class="tag jain">JAIN</span> taken over unchanged &nbsp;
 <span class="tag adapt">ADAPTED FROM …</span> based on that author, fitted to our data or task &nbsp;
 <span class="tag ours">OUR CHOICE</span> our own decision</p>

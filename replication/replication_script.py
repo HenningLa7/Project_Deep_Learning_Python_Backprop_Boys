@@ -18,7 +18,7 @@ Each run (except --smoke and --check) writes aggregate results to replication/re
     <run>_history.csv    training and validation loss per epoch and seed
     <run>_curves.png     learning curves: training and validation MSE per epoch (made by report.py)
     <run>_vs_zhang.csv   our MSE with a 95 % confidence interval next to Zhang et al.'s (made by report.py)
-Log every run in TRAINING_LOG.md.
+Log every run in training_documentation.md.
 
 Variants (the defaults reproduce the replication: nothing frozen, 20 epochs):
     --epochs N          train N epochs instead of 20
@@ -66,7 +66,7 @@ EPOCHS = 20                       # as in Jain et al. (default of --epochs)
 FROZEN_LAYERS = 0                 # default of --frozen-layers: nothing frozen, full fine-tuning as in Jain et al.
 # Participants per step (= 4 texts through BERT). 1 x 32 accumulation steps = Jain's batch size of 32: Keras
 # averages the accumulated gradients, so this is the same update as one batch of 32. 8 participants per step
-# ran out of memory on a Mac (TRAINING_LOG.md, R01).
+# ran out of memory on a Mac (training_documentation.md, R01).
 BATCH_SIZE = 1
 ACCUMULATION_STEPS = 32
 SEEDS = [0, 1, 2, 3, 4]           # we train once per seed and report the average
@@ -309,7 +309,7 @@ for seed in seeds:
 
     # --- Optionally freeze the lower part of BERT (--frozen-layers N) ---
     # Frozen weights keep their pretrained values; only the upper encoder layers and the heads are trained.
-    # This gives the model fewer weights to fit, against the overfitting seen in TRAINING_LOG.md (R04).
+    # This gives the model fewer weights to fit, against the overfitting seen in training_documentation.md (R04).
     # The embeddings sit below layer 0, so they are frozen whenever any layer is frozen.
     if args.frozen_layers > backbone.num_layers:
         raise ValueError(f"--frozen-layers is {args.frozen_layers}, but {PRESET} has only {backbone.num_layers} layers")
@@ -533,7 +533,7 @@ if not args.smoke:
                          title=curves_title)
 
 if args.smoke:
-    print("\nSmoke test finished, nothing saved. Add a short entry to TRAINING_LOG.md (time per batch).")
+    print("\nSmoke test finished, nothing saved. Add a short entry to training_documentation.md (time per batch).")
 else:
     print(f"\nSaved in {RESULTS_DIR}: {run_name}_scores.csv, _history.csv, _curves.png and _vs_zhang.csv. "
-          "Add this run to TRAINING_LOG.md.")
+          "Add this run to training_documentation.md.")
