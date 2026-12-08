@@ -49,13 +49,12 @@ final run (`--final`).
 6. **Freezing the lower 8 layers removes most of the overfitting, but not the error (R05, 1 seed).** The gap
    between training and validation loss shrinks to about a third (0.11 vs 0.35 at epoch 9), the best epoch moves
    from ~7 to 9, and training takes about 102 min per seed instead of ~4.4 h, yet the validation MSE stays at
-   0.173. The validation loss was still falling at epoch 9, so 10 epochs may be too few. Conscientiousness stays
-   at the mean baseline in both runs (R05: 0.191 vs 0.190); the C answer seems to carry little usable signal.
+   0.173. The validation loss was still falling at epoch 9, so 10 epochs may be too few. The learning
+   curves show that the model **cannot learn anything about Conscientiousness**: the validation loss of C stays
+   flat at ~0.19 (the mean baseline) from epoch 1 to 10, while the training loss keeps falling (0.24 to 0.16);
+   in R04 it is the same (0.19 at epoch 1, 0.19 at epoch 20, while the training loss falls to 0.03). The model
+   only memorises the training answers; the C answer (q6) seems to carry little usable signal.
    R04 remains the replication; R05 is a robustness check and a cheaper base for the extensions.
-
-Learning curves of R05 (training vs. validation loss per trait, 1 seed):
-
-![Learning curves of R05](results/2026-12-04_1855_curves.png)
 
 **Next steps**
 
@@ -72,9 +71,12 @@ Learning curves of R05 (training vs. validation loss per trait, 1 seed):
 ## How to add a run
 
 1. Run the command in your own terminal, e.g. `python replication/replication_script.py --smoke`.
-2. Add a row to the overview and an entry below (copy the template at the end of this section). Take the numbers
-   from the summary printed at the end, or from `replication/results/<run>_scores.csv`. An agent can fill this in
-   from the results file.
+2. Add a row to the overview and an entry below (copy the template at the end of this section). Every new run
+   needs the validation MSE table, the validation r and R² table and the generated learning-curve plot. Take the
+   numbers from the summary printed at the end, or from `replication/results/<run>_scores.csv` (MSE, r and R² per
+   seed) and `<run>_r_r2.csv` (r and R², average and SD over seeds). An agent can fill this in from the results
+   files. Runs before 2026-12-08 (R01–R05) have no r and R²: the script did not compute them yet, and the
+   predictions were not saved.
 3. Commit the log together with the results files of that run.
 
 Template:
@@ -87,9 +89,30 @@ Template:
 - **Changed vs. the spec:** (or "nothing")
 - **Machine:** coarse only, e.g. "Mac, CPU only" (no personal details)
 - **Time:** total, and seconds per batch
-- **Validation MSE (best epoch, mean ± SD over seeds):** H … / X … / A … / C … / mean …
-- **Best epochs:**
-- **Results files:** `replication/results/<run>_scores.csv`, `replication/results/<run>_history.csv`
+- **Results files:** `replication/results/<run>_scores.csv`, `_r_r2.csv`, `_history.csv`, `_curves.png`,
+  `_vs_zhang.csv`
+- **Validation MSE at the best epoch (64 participants):** table with one row per seed (best epoch, H, X, A, C,
+  mean), the mean (SD) over seeds if there are several, and the mean baseline
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | … | … | … | … | … | … |
+  | Mean baseline | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+- **Validation r and R² at the best epoch (64 participants):** average (SD) over seeds, from `<run>_r_r2.csv`.
+  Optimistic like the MSE, because the best epoch is chosen on the same participants. The mean baseline has no r
+  (constant prediction) and an R² just below 0 (it predicts the training mean, not the validation mean).
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | r | … | … | … | … | … |
+  | R² | … | … | … | … | … |
+  | Mean baseline R² | −0.036 | −0.000 | −0.013 | −0.010 | −0.015 |
+
+- **Learning curves:** always add the plot the run generated (`<run>_curves.png`)
+
+  ![Learning curves of Rxx](results/<run>_curves.png)
+
 - **Notes / what we learned:**
 ```
 
@@ -104,10 +127,20 @@ Template:
 - **Command:** inside `screen`, `caffeinate -is python replication/replication_script.py --smoke && caffeinate -is
   python replication/replication_script.py --seeds 1 --epochs 10 --frozen-layers 8`.
 - **Machine / time:** Mac, CPU only; 102 min for the seed.
-- **Validation MSE at the best epoch (64 participants, 1 seed):** H 0.155 / X 0.178 / A 0.167 / C 0.191 /
-  mean **0.173**. Best epoch 9 of 10.
 - **Results files:** `replication/results/2026-12-04_1855_scores.csv`, `_history.csv`, `_curves.png`,
   `_vs_zhang.csv`
+- **Validation MSE at the best epoch (64 participants):**
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | 9 | 0.155 | 0.178 | 0.167 | 0.191 | **0.173** |
+  | R04, mean of 4 seeds | 7 (3 of 4) | 0.172 | 0.176 | 0.163 | 0.183 | 0.174 |
+  | Mean baseline | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+- **Learning curves (1 seed):**
+
+  ![Learning curves of R05](results/2026-12-04_1855_curves.png)
+
 - **What we learned:**
   - Less overfitting, same score: the training/validation gap is about a third of R04's, the validation mean is
     the same (0.173 vs 0.174 ± 0.006). Freezing makes training cheaper and calmer, not better.

@@ -11,10 +11,11 @@ What the model does:
 Training is started by a team member in their own terminal, never by an AI agent (see CLAUDE.md):
     python replication/replication_script.py --smoke     # end-to-end check: 32 participants, 1 epoch, 1 seed
     python replication/replication_script.py --seeds 1   # tryout with one seed (validation MSE only)
-    python replication/replication_script.py             # all seeds (validation MSE only)
+    python replication/replication_script.py             # all seeds (validation MSE, r and R² only)
     python replication/replication_script.py --final     # all seeds + test MSE, r and R²: only once, at the end
 Each run (except --smoke and --check) writes aggregate results to replication/results/, named by its start time:
-    <run>_scores.csv     MSE per seed (validation; test only in the final run)
+    <run>_scores.csv     MSE, r and R² per seed (validation; test only in the final run)
+    <run>_r_r2.csv       validation r and R²: average and SD over seeds, per trait and mean
     <run>_history.csv    training and validation loss per epoch and seed
     <run>_curves.png     learning curves: training and validation MSE per epoch (made by report.py)
     <run>_vs_zhang.csv   our MSE with a 95 % confidence interval next to Zhang et al.'s (made by report.py)
@@ -209,6 +210,39 @@ def mse(data, predictions):
     return scores
 
 
+def correlation_and_r_squared(data, predictions):
+    """Correlation (r) and explained variance (R²) between predictions and actual ratings, per trait and mean.
+
+    These are easier to interpret than MSE: r = 0 means no relation, R² = 0 means no better than predicting the
+    mean of this split, and R² < 0 means worse than that. If a model predicts the same value for everyone,
+    r is undefined and becomes NaN.
+    """
+    correlations = {}
+    r_squared = {}
+    for trait in QUESTIONS:
+        y_true = data[f"p_{trait}_observer"].to_numpy("float32")
+        y_pred = np.ravel(np.asarray(predictions[trait], dtype="float32"))  # shape (n, 1) -> (n,)
+        correlations[trait] = float(np.corrcoef(y_true, y_pred)[0, 1])
+        squared_errors = np.sum((y_true - y_pred) ** 2)
+        squared_deviations = np.sum((y_true - np.mean(y_true)) ** 2)
+        r_squared[trait] = float(1 - squared_errors / squared_deviations)
+    correlations["mean"] = float(np.mean(list(correlations.values())))
+    r_squared["mean"] = float(np.mean(list(r_squared.values())))
+    return correlations, r_squared
+
+
+def summarise_fit(scores, prefix):
+    """Average and SD over seeds of r and R² for one split ("val_" or "test_")."""
+    columns = [*QUESTIONS, "mean"]
+    rows = {}
+    for measure, label in (("r", "r"), ("r2", "R²")):
+        values = scores[[f"{prefix}{measure}_{column}" for column in columns]]
+        values.columns = columns  # "val_r_H" -> "H"
+        rows[f"{label} (average over seeds)"] = values.mean()
+        rows[f"{label} (SD over seeds)"] = values.std()
+    return pd.DataFrame(rows).T[columns]
+
+
 def summarise(scores, prefix, baseline, zhang=None):
     """Average and SD over seeds for one split ("val_" or "test_"), next to the mean baseline and Zhang et al."""
     columns = [*QUESTIONS, "mean"]
@@ -235,7 +269,7 @@ if missing.to_numpy().sum() > 0:
     missing = missing.loc[:, missing.sum() > 0]  # only show the columns that have missing values
     raise ValueError(f"Missing values in the data (count per split):\n{missing.to_string()}")
 
-train =data[data["split"] == "training"]
+train = data[data["split"] == "training"]
 val = data[data["split"] == "validation"]
 test = data[data["split"] == "testing"]
 if args.smoke or args.check:  # a smoke test or a check only needs a few participants
@@ -289,10 +323,9 @@ print("Mean baseline, validation MSE:", {key: round(value, 3) for key, value in 
 # =====================================================================================================
 # 6. Train one model per seed
 # =====================================================================================================
-score_rows = []      # one row per seed: best epoch, minutes, validation MSE (and test MSE in the final run)
+# One row per seed: best epoch, minutes, validation MSE, r and R² (and the same for the test set in the final run).
+score_rows = []
 history_tables = []  # losses per epoch and seed, for learning curves
-correlations = []    # test correlation (r) per seed (final run only)
-r_squared = []       # test R² per seed (final run only)
 # Predictions per seed, kept in memory for the comparison with Zhang et al. (section 9). Never saved to a file.
 val_predictions_per_seed = []
 test_predictions_per_seed = []  # final run only
@@ -427,6 +460,13 @@ for seed in seeds:
     for key, value in val_scores.items():
         row[f"val_{key}"] = value
     print(f"Best epoch {best_epoch}, validation MSE:", {key: round(value, 3) for key, value in val_scores.items()})
+    val_correlations, val_r_squared = correlation_and_r_squared(val, val_predictions)
+    for key, value in val_correlations.items():
+        row[f"val_r_{key}"] = value
+    for key, value in val_r_squared.items():
+        row[f"val_r2_{key}"] = value
+    print("Validation r:", {key: round(value, 3) for key, value in val_correlations.items()})
+    print("Validation R²:", {key: round(value, 3) for key, value in val_r_squared.items()})
 
     if args.final:
         # --- Evaluate on the test set (final run only) ---
@@ -437,26 +477,13 @@ for seed in seeds:
         for key, value in test_scores.items():
             row[f"test_{key}"] = value
         print("Test MSE:", {key: round(value, 3) for key, value in test_scores.items()})
-
-        # Correlation (r) and explained variance (R²) between predictions and actual ratings, per trait.
-        # These are easier to interpret than MSE: r = 0 means no relation, R² = 0 means no better than
-        # predicting the test mean, and R² < 0 means worse than that.
-        seed_correlations = {}
-        seed_r_squared = {}
-        for trait in QUESTIONS:
-            y_true = test[f"p_{trait}_observer"].to_numpy("float32")
-            y_pred = np.ravel(np.asarray(test_predictions[trait], dtype="float32"))
-            # If a model predicts the same value for everyone, r is undefined and becomes NaN.
-            seed_correlations[trait] = float(np.corrcoef(y_true, y_pred)[0, 1])
-            squared_errors = np.sum((y_true - y_pred) ** 2)
-            squared_deviations = np.sum((y_true - np.mean(y_true)) ** 2)
-            seed_r_squared[trait] = float(1 - squared_errors / squared_deviations)
-        seed_correlations["mean"] = float(np.mean(list(seed_correlations.values())))
-        seed_r_squared["mean"] = float(np.mean(list(seed_r_squared.values())))
-        correlations.append(seed_correlations)
-        r_squared.append(seed_r_squared)
-        print("Test r:", {key: round(value, 3) for key, value in seed_correlations.items()})
-        print("Test R²:", {key: round(value, 3) for key, value in seed_r_squared.items()})
+        test_correlations, test_r_squared = correlation_and_r_squared(test, test_predictions)
+        for key, value in test_correlations.items():
+            row[f"test_r_{key}"] = value
+        for key, value in test_r_squared.items():
+            row[f"test_r2_{key}"] = value
+        print("Test r:", {key: round(value, 3) for key, value in test_correlations.items()})
+        print("Test R²:", {key: round(value, 3) for key, value in test_r_squared.items()})
 
     score_rows.append(row)
 
@@ -480,6 +507,14 @@ scores = pd.DataFrame(score_rows)
 val_summary = summarise(scores, "val_", baseline_val)
 print(f"\nValidation MSE ({len(val)} participants, {len(seeds)} seed(s))\n{val_summary.round(3).to_string()}")
 
+# Correlation and R² on the validation set. Like the validation MSE they are optimistic, because the best epoch
+# was chosen on these same participants. The mean baseline has no r (constant prediction) and R² slightly below 0.
+val_fit_summary = summarise_fit(scores, "val_")
+print(f"\nValidation correlation and R² ({len(val)} participants, {len(seeds)} seed(s))\n"
+      f"{val_fit_summary.round(3).to_string()}")
+if not args.smoke:
+    val_fit_summary.round(4).to_csv(RESULTS_DIR / f"{run_name}_r_r2.csv")
+
 
 # =====================================================================================================
 # 8. Final run only: summary tables on the test set
@@ -493,16 +528,7 @@ if args.final:
     # Table 2: correlation and R² of our predictions with the actual ratings (averaged over seeds).
     # Zhang et al. report only MSE, so there is no column to compare with. The mean baseline has R² slightly
     # below 0 (it predicts the training mean, not the test mean) and no correlation (its prediction is constant).
-    correlations = pd.DataFrame(correlations)
-    r_squared = pd.DataFrame(r_squared)
-    fit_summary = pd.DataFrame(
-        {
-            "r (average over seeds)": correlations.mean(),
-            "r (SD over seeds)": correlations.std(),
-            "R² (average over seeds)": r_squared.mean(),
-            "R² (SD over seeds)": r_squared.std(),
-        }
-    ).T[["H", "X", "A", "C", "mean"]]
+    fit_summary = summarise_fit(scores, "test_")
     print(f"\nTest correlation and R² ({len(test)} participants, {len(seeds)} seeds)\n"
           f"{fit_summary.round(3).to_string()}")
 
@@ -535,5 +561,5 @@ if not args.smoke:
 if args.smoke:
     print("\nSmoke test finished, nothing saved. Add a short entry to training_documentation.md (time per batch).")
 else:
-    print(f"\nSaved in {RESULTS_DIR}: {run_name}_scores.csv, _history.csv, _curves.png and _vs_zhang.csv. "
-          "Add this run to training_documentation.md.")
+    print(f"\nSaved in {RESULTS_DIR}: {run_name}_scores.csv, _history.csv, _r_r2.csv, _curves.png and "
+          "_vs_zhang.csv. Add this run to training_documentation.md (MSE, r and R², learning curves).")
