@@ -244,3 +244,6 @@ __marimo__/
 # Local Windows/WSL setup helpers (personal, not part of the project)
 /.gitattributes
 /replication/setup_wsl.sh
+
+# Embedding vectors are derived per-participant data (EULA): never commit them, wherever they are saved
+*.npz

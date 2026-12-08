@@ -57,6 +57,11 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
     The encoder learns from all four answers; each head only from its own trait.
   - Loss: MSE per head, summed (Keras functional model with 4 inputs and 4 outputs).
 - Answers are never concatenated (no joined-input or joined-[CLS] variant).
+- **Frozen-encoder variant (decided 2026-12-08), `frozen_encoders/`:** the pretrained encoder is not trained.
+  Each answer becomes one vector ([CLS] or the mean over its tokens), and one ridge-regression head per trait
+  (NumPy, alpha chosen by 5-fold cross-validation on the training set) uses the same routing. Any encoder
+  (BERT, SurveyBot3000, …) plugs in by writing `data/embeddings/<name>.npz` with the keys `id`, `q3`–`q6`.
+  Fitting the ridge heads counts as training: a team member runs `probe.py`.
 - **Training (follows Jain et al.):** full fine-tuning, Adam (our choice), learning rate 1e-5, batch size 32
   participants (gradient accumulation if memory is short), 20 epochs, keep the epoch with the lowest validation
   MSE, several seeds. Always compare with the **mean baseline** (predict the training mean): its validation MSE
@@ -195,8 +200,10 @@ Keep this section in sync with the repository.
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
 | `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`) |
+| `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `results/` (`<name>_<target>_scores.csv`, aggregate only) |
+| `overview/` | `make_overview.py` → `runs_overview.pdf`: one page with the model diagram, one results row per run (what is trained, validation MSE) and small learning curves, for meetings and the poster. Reads only aggregate results; new runs are added to its `RUNS` list |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
-| `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs) |
+| `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs); `embeddings/` = answer vectors of the frozen encoders (`*.npz`, derived per-participant data; `*.npz` is git-ignored everywhere) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
 
 ## Dependencies
