@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-08
+**Last reviewed:** 2026-12-10
 
 ## Keep this file current
 
@@ -199,7 +199,7 @@ Keep this section in sync with the repository.
 | `README.md` | Project title and group members |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
-| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`; defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`) |
+| `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`, `--target self` (predict the self-reports; files get `_self` in their name, no Zhang comparison); defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`; `replication_results_self*.csv` for `--target self`) |
 | `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `results/` (`<name>_<target>_scores.csv`, aggregate only) |
 | `overview/` | `make_overview.py` → `runs_overview.pdf`: one page with the model diagram, one results row per run (what is trained, validation MSE) and small learning curves, for meetings and the poster. Reads only aggregate results; new runs are added to its `RUNS` list |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
@@ -225,6 +225,8 @@ Keep this section in sync with the repository.
 - Memory: 8 participants per step with every answer padded to 512 tokens was killed (out of memory) on a laptop
   (`replication/training_documentation.md`, R01). The script therefore uses 1 participant × 32 accumulation steps and pads each batch only
   to its longest answer; both leave the model's maths unchanged.
+- Even so, full fine-tuning (nothing frozen) can take up so much memory that the laptop is hard to use alongside
+  it; R12 was stopped after 2 seeds for that reason. Close other programs during long full fine-tuning runs.
 - On Windows, `data/raw` from the Mac copy is a small Mac symlink file, not a folder (only matters for re-running
   `scripts/`). The `._*` files in `data/` are macOS metadata and can be ignored.
 - TensorFlow >= 2.11 has no GPU support on native Windows (use WSL2 or Linux).

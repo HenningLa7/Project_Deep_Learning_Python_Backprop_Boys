@@ -1,0 +1,2 @@
+name,target,alpha_H,val_H,val_r_H,val_r2_H,val_baseline_H,alpha_X,val_X,val_r_X,val_r2_X,val_baseline_X,alpha_A,val_A,val_r_A,val_r2_A,val_baseline_A,alpha_C,val_C,val_r_C,val_r2_C,val_baseline_C,val_mean,val_r_mean,val_r2_mean,val_baseline_mean
+bert_base_cls,self,31622.7766,0.2357,0.1801,0.0062,0.2396,10000.0,0.5272,0.194,0.0281,0.5469,10000.0,0.3854,-0.0079,-0.0436,0.3713,3162.2777,0.2253,0.3194,0.0895,0.2484,0.3434,0.1714,0.0201,0.3515
