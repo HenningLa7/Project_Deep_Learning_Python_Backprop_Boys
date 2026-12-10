@@ -25,6 +25,10 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R16 | 2026-12-10 | Frozen all-mpnet-base-v2, sentence average + ridge, **self-reports** | `frozen_encoders/probe.py mpnet_sent --target self` | – (no seeds, no epochs) | seconds | 0.350 (self; baseline 0.352) | 0.304 / 0.493 / 0.371 / 0.234 | done |
+| R15 | 2026-12-10 | Frozen all-mpnet-base-v2, whole answer + ridge, **self-reports** | `frozen_encoders/probe.py mpnet_full --target self` | – (no seeds, no epochs) | seconds | 0.343 (self; baseline 0.352) | 0.227 / 0.533 / 0.373 / 0.240 | done |
+| R14 | 2026-12-10 | Frozen all-mpnet-base-v2, sentence average + ridge | `frozen_encoders/extract_sentence_encoder.py --model mpnet`, then `probe.py mpnet_sent` | – (no seeds, no epochs) | seconds (+ one extraction) | 0.176 | 0.184 / 0.174 / 0.160 / 0.186 | done |
+| R13 | 2026-12-10 | Frozen all-mpnet-base-v2, whole answer + ridge | `frozen_encoders/extract_sentence_encoder.py --model mpnet`, then `probe.py mpnet_full` | – (no seeds, no epochs) | seconds (+ one extraction) | **0.171** | 0.162 / 0.187 / 0.164 / 0.171 | done |
 | R12 | 2026-12-09 | Personality BERT, full fine-tuning, **self-reports** | `--target self`, in `screen` | 2 × 20 (stopped) | ~309 min per seed | 0.345 ± 0.003 (self; baseline 0.352) | 0.233 / 0.534 / 0.365 / 0.247 | done (stopped after 2 seeds: memory) |
 | R11 | 2026-12-08 | Personality BERT, only the top encoder layer trained, **self-reports** | `--target self --frozen-layers 11 --seeds 3`, in `screen` | 3 × 20 | ~147 min per seed | 0.342 ± 0.002 (self; baseline 0.352) | 0.227 / 0.522 / 0.382 / 0.238 | done |
 | R10 | 2026-12-08 | Frozen BERT, mean vector + ridge, **self-reports** | `frozen_encoders/probe.py bert_base_mean --target self` | – (no seeds, no epochs) | seconds | 0.331 (self; baseline 0.352) | 0.234 / 0.507 / 0.376 / 0.207 | done |
@@ -36,7 +40,7 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R01–R03 | 2026-12-03 | Personality BERT (spec) | `--smoke`, full run | – | – | – | – | failed (memory, head offset, terminal closed) |
 
-## Conclusions so far (after R12, 2026-12-10)
+## Conclusions so far (after R16, 2026-12-10)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -82,6 +86,10 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
     top layer trained (R11) 0.342, everything trained (R12, 2 seeds) 0.345, mean baseline 0.352. Full
     fine-tuning overfits after epoch 3; the top-layer model does not overfit but levels off near the baseline.
     For both targets the best model so far is the cheapest one: frozen BERT, mean vector, ridge head.
+11. **A general sentence transformer adds nothing over BERT (R13–R16).** Frozen all-mpnet-base-v2 (whole answer)
+    ties with frozen BERT on the observer ratings (0.171 both) and is worse on the self-reports (0.343 vs 0.331).
+    Averaging sentence vectors gives the best Extraversion of all runs (r 0.66) but loses H and C. These runs
+    are the reference for SurveyBot3000, which is the same model with extra training on survey items.
 
 **Next steps**
 
@@ -92,6 +100,9 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
   weights per seed locally (git-ignored, never committed) would avoid that; this belongs on a separate branch.
 - Twist: the self-report runs are done (frozen R09–R10, top layer R11, full fine-tuning R12). Still open: the
   two-head model (observer + self).
+- SurveyBot3000: request access on Hugging Face once, then
+  `python frozen_encoders/extract_sentence_encoder.py --model surveybot` and the same four probes as R13–R16
+  (`surveybot_full`, `surveybot_sent`, each also with `--target self`). Compare with R13–R16.
 - Report on the poster: Conscientiousness is the hardest observer trait for the fine-tuned models. Full
   fine-tuning (R04) barely beats the mean baseline (0.183), R05 does not (0.191); R06 and the frozen R08 do
   (0.175 and 0.165 vs 0.190).
@@ -145,6 +156,78 @@ Template:
 ```
 
 ## Runs
+
+### R13–R16: frozen sentence transformer (all-mpnet-base-v2) + ridge head, 2026-12-10
+
+- **Why:** the first sentence transformer, and the control for SurveyBot3000 (Hommel & Arslan, 2025), which is
+  all-mpnet-base-v2 further trained on survey items. Same ridge probe as R07–R10; only the vectors change.
+- **Branch / commit:** `sentence-encoders`; new script `frozen_encoders/extract_sentence_encoder.py` (not yet
+  committed when this entry was written).
+- **Commands:** `python frozen_encoders/extract_sentence_encoder.py --model mpnet` (once; writes
+  `data/embeddings/mpnet_full.npz` and `mpnet_sent.npz`, git-ignored), then `python frozen_encoders/probe.py`
+  with `mpnet_full` (R13), `mpnet_sent` (R14), `mpnet_full --target self` (R15), `mpnet_sent --target self` (R16).
+- **Model:** KerasHub preset `all_mpnet_base_v2` (12 layers, 768 numbers per vector), frozen, with the model's
+  own settings: mean over the tokens, vector scaled to length 1, at most 384 tokens. Text as it is (only extra
+  spaces removed; punctuation kept, unlike the BERT cleaning). Two versions per answer:
+  - whole answer (`_full`, R13 and R15): 144 of the 2,584 answers (5.6 %) are longer than 384 tokens and are cut,
+    which loses 1.8 % of all tokens.
+  - sentence average (`_sent`, R14 and R16): each answer split after . ! or ? (21,628 sentences, median 21
+    tokens), each sentence embedded on its own, then the plain average of the answer's sentence vectors.
+  Same ridge heads, routing (q3 → H, …) and alpha grid as R07–R10.
+- **Machine / time:** Mac, CPU only; one extraction (whole answers and sentences of all four questions), then
+  seconds per probe.
+- **Results files:** `frozen_encoders/results/mpnet_full_observer_scores.csv`, `mpnet_sent_observer_scores.csv`,
+  `mpnet_full_self_scores.csv`, `mpnet_sent_self_scores.csv`
+- **Validation MSE (64 participants):**
+
+  | Run | Target | Vector | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|---|
+  | R13 | observer | MPNet, whole answer | 0.162 | 0.187 | 0.164 | 0.171 | **0.171** |
+  | R14 | observer | MPNet, sentence average | 0.184 | 0.174 | 0.160 | 0.186 | 0.176 |
+  | R08 | observer | BERT, mean vector | 0.171 | 0.190 | 0.159 | 0.165 | **0.171** |
+  | Mean baseline | observer | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+  | R15 | self | MPNet, whole answer | 0.227 | 0.533 | 0.373 | 0.240 | 0.343 |
+  | R16 | self | MPNet, sentence average | 0.304 | 0.493 | 0.371 | 0.234 | 0.350 |
+  | R10 | self | BERT, mean vector | 0.234 | 0.507 | 0.376 | 0.207 | **0.331** |
+  | Mean baseline | self | | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 |
+
+  Chosen alpha (R13 / R14 / R15 / R16): H 1000 / 1000 / 10000 / 1000, X 1000 / 3162 / 3162 / 10000,
+  A 3162 / 3162 / 3162 / 1000000, C 1000 / 1000 / 1000 / 3162. R16's A is at the upper edge of the grid: that head
+  predicts almost only the mean (no signal), so a wider grid would not change its score.
+
+- **Validation r and R² (64 participants):** not optimistic, because alpha is chosen without the validation set.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | R13 r | 0.439 | 0.587 | 0.543 | 0.364 | 0.483 |
+  | R13 R² | 0.144 | 0.337 | 0.252 | 0.091 | 0.206 |
+  | R14 r | 0.319 | 0.663 | 0.547 | 0.314 | 0.461 |
+  | R14 R² | 0.032 | 0.381 | 0.271 | 0.013 | 0.174 |
+  | R08 R² (BERT, observer) | 0.101 | 0.326 | 0.271 | 0.124 | 0.205 |
+  | R15 r | 0.244 | 0.183 | 0.162 | 0.262 | 0.213 |
+  | R15 R² | 0.044 | 0.018 | −0.010 | 0.031 | 0.021 |
+  | R16 r | 0.051 | 0.392 | 0.153 | 0.250 | 0.212 |
+  | R16 R² | −0.282 | 0.092 | −0.005 | 0.054 | −0.035 |
+  | R10 R² (BERT, self) | 0.012 | 0.065 | −0.019 | 0.165 | 0.056 |
+
+- **Learning curves:** none (no epochs).
+- **What we learned:**
+  - A general sentence transformer is no better than plain BERT here. On the observer ratings the whole-answer
+    MPNet vector ties with BERT's mean vector (0.171 vs 0.171, r 0.48 for both); on the self-reports it is worse
+    (0.343 vs 0.331, r 0.21 vs 0.24). Training on sentence similarity does not help to read personality from
+    these answers.
+  - Splitting into sentences changes which traits work. X improves: R14 has the best X of all runs (0.174, r 0.66;
+    R08 0.190), and R16 the best self-report X (0.493, r 0.39). H and C get worse, to about the baseline (observer
+    R² 0.03 and 0.01). A guess, not tested: Extraversion shows in how someone talks in every sentence, while H and
+    C depend on what the whole story says, which an average of single sentences loses.
+  - R16's H is far worse than the baseline (0.304 vs 0.240, R² −0.28, r 0.05): the alpha chosen on the training
+    participants does not carry over to the validation participants. One fit on 64 participants can miss like
+    this; do not read more into it.
+  - Differences of a few thousandths in the mean (0.171 vs 0.176) are too small to separate with 64 validation
+    participants (compare R04's seed SD of 0.006).
+  - R13–R16 are the reference for SurveyBot3000: same architecture, same extraction, only the survey training
+    differs.
+- **Status:** done.
 
 ### R12: full fine-tuning on the self-reports, 2 seeds, 2026-12-09 11:30 (stopped)
 

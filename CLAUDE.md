@@ -62,6 +62,14 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
   (NumPy, alpha chosen by 5-fold cross-validation on the training set) uses the same routing. Any encoder
   (BERT, SurveyBot3000, …) plugs in by writing `data/embeddings/<name>.npz` with the keys `id`, `q3`–`q6`.
   Fitting the ridge heads counts as training: a team member runs `probe.py`.
+- **Sentence transformers (decided 2026-12-10), `frozen_encoders/extract_sentence_encoder.py`:** all-mpnet-base-v2
+  (KerasHub preset `all_mpnet_base_v2`) and SurveyBot3000 (= all-mpnet-base-v2 trained further on survey items;
+  Hugging Face `magnolia-psychometrics/surveybot3000`, gated: request access once, CC BY-NC 4.0, cite Hommel &
+  Arslan, 2025). Both load in KerasHub, so no PyTorch. The model's own pooling (mean), normalisation and maximum
+  length (384 tokens) are used; text is not cleaned (punctuation stays). Two versions per answer: `_full` (whole
+  answer, cut at 384 tokens) and `_sent` (average of the sentence vectors). all-mpnet-base-v2 is the control
+  that shows what SurveyBot's survey training adds. New experiments get their own scripts; the replication
+  script gets no more options.
 - **Training (follows Jain et al.):** full fine-tuning, Adam (our choice), learning rate 1e-5, batch size 32
   participants (gradient accumulation if memory is short), 20 epochs, keep the epoch with the lowest validation
   MSE, several seeds. Always compare with the **mean baseline** (predict the training mean): its validation MSE
@@ -198,9 +206,10 @@ Keep this section in sync with the repository.
 | `.claude/settings.json` | Claude Code permissions (blocks commit/push/merge/rebase) |
 | `README.md` | Project title and group members |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
-| `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al. |
+| `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al., Hommel & Arslan (2025, SurveyBot3000) |
+| `poster/` | Poster drafts (`Poster_Personality_BERT.pptx`) |
 | `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`, `--target self` (predict the self-reports; files get `_self` in their name, no Zhang comparison); defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`; `replication_results_self*.csv` for `--target self`) |
-| `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `results/` (`<name>_<target>_scores.csv`, aggregate only) |
+| `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `extract_sentence_encoder.py --model mpnet|surveybot` (frozen sentence transformer → `data/embeddings/<model>_full.npz` and `_sent.npz`; `--preset <folder>` for a local copy of the model; `--check`), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `results/` (`<name>_<target>_scores.csv`, aggregate only) |
 | `overview/` | `make_overview.py` → `runs_overview.pdf`: one page with the model diagram, one results row per run (what is trained, validation MSE) and small learning curves, for meetings and the poster. Reads only aggregate results; new runs are added to its `RUNS` list |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs); `embeddings/` = answer vectors of the frozen encoders (`*.npz`, derived per-participant data; `*.npz` is git-ignored everywhere) |
