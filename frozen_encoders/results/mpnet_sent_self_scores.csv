@@ -1,0 +1,2 @@
+name,target,alpha_H,val_H,val_r_H,val_r2_H,val_baseline_H,alpha_X,val_X,val_r_X,val_r2_X,val_baseline_X,alpha_A,val_A,val_r_A,val_r2_A,val_baseline_A,alpha_C,val_C,val_r_C,val_r2_C,val_baseline_C,val_mean,val_r_mean,val_r2_mean,val_baseline_mean
+mpnet_sent,self,1000.0,0.304,0.0513,-0.2817,0.2396,10000.0,0.4925,0.392,0.0921,0.5469,1000000.0,0.371,0.1534,-0.0047,0.3713,3162.2777,0.234,0.2504,0.0542,0.2484,0.3504,0.2118,-0.035,0.3515
