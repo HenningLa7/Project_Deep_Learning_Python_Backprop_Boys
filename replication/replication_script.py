@@ -18,10 +18,13 @@ Each run (except --smoke and --check) writes aggregate results to replication/re
     <run>_r_r2.csv       validation r and R²: average and SD over seeds, per trait and mean
     <run>_history.csv    training and validation loss per epoch and seed
     <run>_curves.png     learning curves: training and validation MSE per epoch (made by report.py)
-    <run>_vs_zhang.csv   our MSE with a 95 % confidence interval next to Zhang et al.'s (made by report.py)
+    <run>_vs_zhang.csv   our MSE with a 95 % confidence interval next to Zhang et al.'s (made by report.py;
+                         observer runs only, because Zhang et al. predict observer ratings)
 Log every run in training_documentation.md.
 
-Variants (the defaults reproduce the replication: nothing frozen, 20 epochs):
+Variants (the defaults reproduce the replication: observer ratings, nothing frozen, 20 epochs):
+    --target self       predict the self-reports (H_self, ...) instead of the observer ratings (p_H_observer, ...);
+                        the run's files get "_self" in their name, e.g. 2026-12-09_1030_self_scores.csv
     --epochs N          train N epochs instead of 20
     --frozen-layers N   freeze the embeddings and the lower N of BERT's encoder layers (0 = nothing frozen)
     --check             no training: build the model, print trainable vs. frozen parameters, one forward pass
@@ -51,7 +54,7 @@ from tqdm.keras import TqdmCallback  # progress bar for epochs and batches
 
 # report.py sits next to this script: learning curves and the comparison with Zhang et al.
 # Imported here at the top, so a missing package (matplotlib) stops the script before training, not after it.
-from report import ZHANG_MSE, compare_with_zhang, plot_learning_curves
+from report import TARGETS, ZHANG_MSE, compare_with_zhang, plot_learning_curves, target_column
 
 
 # =====================================================================================================
@@ -65,6 +68,7 @@ MAX_TOKENS = 512                  # BERT cannot read more than 512 tokens per te
 LEARNING_RATE = 1e-5              # as in Jain et al.
 EPOCHS = 20                       # as in Jain et al. (default of --epochs)
 FROZEN_LAYERS = 0                 # default of --frozen-layers: nothing frozen, full fine-tuning as in Jain et al.
+TARGET = "observer"               # default of --target: the observer ratings, as in the replication
 # Participants per step (= 4 texts through BERT). 1 x 32 accumulation steps = Jain's batch size of 32: Keras
 # averages the accumulated gradients, so this is the same update as one batch of 32. 8 participants per step
 # ran out of memory on a Mac (training_documentation.md, R01).
@@ -99,6 +103,8 @@ parser.add_argument("--frozen-layers", type=int, default=FROZEN_LAYERS,
                          f"only the layers above and the heads are trained (default: {FROZEN_LAYERS} = nothing frozen)")
 parser.add_argument("--check", action="store_true",
                     help="no training: build the model, print trainable vs. frozen parameters, run one forward pass")
+parser.add_argument("--target", choices=TARGETS, default=TARGET,
+                    help=f"which rating to predict: observer ratings or self-reports (default: {TARGET})")
 args = parser.parse_args()
 if args.smoke and args.final:
     parser.error("--smoke and --final cannot be combined")
@@ -121,6 +127,8 @@ else:
     seeds = SEEDS[:args.seeds]
 # The run name is the start time, e.g. "2026-12-04_1430"; it names the files in RESULTS_DIR.
 run_name = datetime.now().strftime("%Y-%m-%d_%H%M")
+if args.target == "self":
+    run_name += "_self"  # so self-report runs are easy to tell apart from the observer runs
 if args.final:
     run_name += "_final"
 
@@ -195,15 +203,15 @@ def make_dataset(inputs, labels=None, shuffle_seed=None):
 
 
 def targets(data):
-    """The four observer ratings as model targets. The keys match the names of the model's outputs."""
-    return {trait: data[f"p_{trait}_observer"].to_numpy("float32") for trait in QUESTIONS}
+    """The four ratings to predict (--target) as model targets. The keys match the names of the model's outputs."""
+    return {trait: data[target_column(trait, args.target)].to_numpy("float32") for trait in QUESTIONS}
 
 
 def mse(data, predictions):
     """Mean squared error per trait and the mean over the four traits."""
     scores = {}
     for trait in QUESTIONS:
-        y_true = data[f"p_{trait}_observer"].to_numpy("float32")
+        y_true = data[target_column(trait, args.target)].to_numpy("float32")
         y_pred = np.ravel(np.asarray(predictions[trait], dtype="float32"))  # shape (n, 1) -> (n,)
         scores[trait] = float(np.mean((y_pred - y_true) ** 2))
     scores["mean"] = float(np.mean(list(scores.values())))
@@ -220,7 +228,7 @@ def correlation_and_r_squared(data, predictions):
     correlations = {}
     r_squared = {}
     for trait in QUESTIONS:
-        y_true = data[f"p_{trait}_observer"].to_numpy("float32")
+        y_true = data[target_column(trait, args.target)].to_numpy("float32")
         y_pred = np.ravel(np.asarray(predictions[trait], dtype="float32"))  # shape (n, 1) -> (n,)
         correlations[trait] = float(np.corrcoef(y_true, y_pred)[0, 1])
         squared_errors = np.sum((y_true - y_pred) ** 2)
@@ -263,7 +271,7 @@ data = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
 # Stop with a clear message if a transcript or target is missing. Otherwise a missing text could silently
 # become the string "nan" and a missing target would break the loss.
 text_columns = [column for column in data.columns if column.startswith("q") and column.endswith("_text")]
-target_columns = [f"p_{trait}_observer" for trait in QUESTIONS]
+target_columns = [target_column(trait, args.target) for trait in QUESTIONS]
 missing = data[text_columns + target_columns].isna().groupby(data["split"]).sum()
 if missing.to_numpy().sum() > 0:
     missing = missing.loc[:, missing.sum() > 0]  # only show the columns that have missing values
@@ -283,7 +291,7 @@ elif args.check:
     run_note = " (check, no training)"
 else:
     run_note = ""
-print(f"Run {run_name}{run_note}: {PRESET}, {MAX_TOKENS} tokens, lr {LEARNING_RATE}, "
+print(f"Run {run_name}{run_note}: {args.target} ratings, {PRESET}, {MAX_TOKENS} tokens, lr {LEARNING_RATE}, "
       f"batch {BATCH_SIZE} x {ACCUMULATION_STEPS}, {epochs} epochs, {args.frozen_layers} frozen layers, "
       f"seeds {seeds}")
 
@@ -315,7 +323,8 @@ y_val = targets(val)
 # 5. Mean baseline: always predict the training mean
 # Every model has to beat this simple reference to be useful.
 # =====================================================================================================
-train_mean = {trait: train[f"p_{trait}_observer"].mean() for trait in QUESTIONS}
+# The heads start at these means too (section 6), so they always belong to the rating that is predicted.
+train_mean = {trait: train[target_column(trait, args.target)].mean() for trait in QUESTIONS}
 baseline_val = mse(val, {trait: keras.ops.full((len(val),), train_mean[trait]) for trait in QUESTIONS})
 print("Mean baseline, validation MSE:", {key: round(value, 3) for key, value in baseline_val.items()})
 
@@ -445,9 +454,10 @@ for seed in seeds:
     # --- Evaluate the best epoch on the validation set ---
     # keep_best_epoch has restored the weights of the best epoch.
     best_epoch = int(np.argmin(history.history["val_loss"])) + 1
-    # epochs and frozen_layers are stored too, so the results files of different variants can be told apart.
+    # target, epochs and frozen_layers are stored too, so the results files of different variants can be told apart.
     row = {
         "seed": seed,
+        "target": args.target,
         "epochs": epochs,
         "frozen_layers": args.frozen_layers,
         "best_epoch": best_epoch,
@@ -522,7 +532,12 @@ if not args.smoke:
 if args.final:
     # Table 1: test MSE, our model vs. Zhang et al. vs. the mean baseline.
     baseline_test = mse(test, {trait: keras.ops.full((len(test),), train_mean[trait]) for trait in QUESTIONS})
-    summary = summarise(scores, "test_", baseline_test, zhang=ZHANG_MSE)
+    # Zhang et al. predict observer ratings, so their column only appears next to our observer results.
+    if args.target == "observer":
+        zhang_for_table = ZHANG_MSE
+    else:
+        zhang_for_table = None
+    summary = summarise(scores, "test_", baseline_test, zhang=zhang_for_table)
     print(f"\nTest MSE ({len(test)} participants, {len(seeds)} seeds)\n{summary.round(3).to_string()}")
 
     # Table 2: correlation and R² of our predictions with the actual ratings (averaged over seeds).
@@ -533,8 +548,13 @@ if args.final:
           f"{fit_summary.round(3).to_string()}")
 
     # Save only aggregate numbers (no participant data), so the files may be committed.
-    summary.round(4).to_csv(Path(__file__).with_name("replication_results.csv"))
-    fit_summary.round(4).to_csv(Path(__file__).with_name("replication_results_r_r2.csv"))
+    # The self-report results get their own files, so they never overwrite the observer results.
+    if args.target == "observer":
+        final_name = "replication_results"
+    else:
+        final_name = "replication_results_self"
+    summary.round(4).to_csv(Path(__file__).with_name(f"{final_name}.csv"))
+    fit_summary.round(4).to_csv(Path(__file__).with_name(f"{final_name}_r_r2.csv"))
 
 
 # =====================================================================================================
@@ -543,23 +563,31 @@ if args.final:
 # =====================================================================================================
 # The final run compares on the test set, like Zhang et al. All other runs use the validation set as a preview:
 # those are other participants than Zhang's test set, so the comparison is only a rough indication.
-if args.final:
-    comparison = compare_with_zhang(targets(test), test_predictions_per_seed)
-    comparison_note = f"test set, {len(test)} participants"
-else:
-    comparison = compare_with_zhang(y_val, val_predictions_per_seed)
-    comparison_note = f"validation set, {len(val)} participants: a preview, Zhang et al. report test MSE"
-print(f"\nHow close are we to Zhang et al.? ({comparison_note}, {len(seeds)} seed(s))\n"
-      f"{comparison.round(3).to_string()}")
+# Zhang et al. predict observer ratings, so self-report runs have nothing to compare with.
+compare = args.target == "observer"
+if compare:
+    if args.final:
+        comparison = compare_with_zhang(targets(test), test_predictions_per_seed)
+        comparison_note = f"test set, {len(test)} participants"
+    else:
+        comparison = compare_with_zhang(y_val, val_predictions_per_seed)
+        comparison_note = f"validation set, {len(val)} participants: a preview, Zhang et al. report test MSE"
+    print(f"\nHow close are we to Zhang et al.? ({comparison_note}, {len(seeds)} seed(s))\n"
+          f"{comparison.round(3).to_string()}")
 
 if not args.smoke:
-    comparison.round(4).to_csv(RESULTS_DIR / f"{run_name}_vs_zhang.csv")
-    curves_title = f"Run {run_name}: {len(seeds)} seed(s), {epochs} epochs, {args.frozen_layers} frozen layers"
+    if compare:
+        comparison.round(4).to_csv(RESULTS_DIR / f"{run_name}_vs_zhang.csv")
+    curves_title = (f"Run {run_name}: {args.target} ratings, {len(seeds)} seed(s), {epochs} epochs, "
+                    f"{args.frozen_layers} frozen layers")
     plot_learning_curves(pd.concat(history_tables), baseline_val, RESULTS_DIR / f"{run_name}_curves.png",
-                         title=curves_title)
+                         title=curves_title, show_zhang=compare)
 
 if args.smoke:
     print("\nSmoke test finished, nothing saved. Add a short entry to training_documentation.md (time per batch).")
 else:
-    print(f"\nSaved in {RESULTS_DIR}: {run_name}_scores.csv, _history.csv, _r_r2.csv, _curves.png and "
-          "_vs_zhang.csv. Add this run to training_documentation.md (MSE, r and R², learning curves).")
+    saved_files = "_scores.csv, _history.csv, _r_r2.csv, _curves.png"
+    if compare:
+        saved_files += " and _vs_zhang.csv"
+    print(f"\nSaved in {RESULTS_DIR}: {run_name}{saved_files}. "
+          "Add this run to training_documentation.md (MSE, r and R², learning curves).")

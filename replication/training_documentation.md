@@ -16,16 +16,27 @@ final run (`--final`).
 |---|---|---|---|---|---|---|
 | Mean baseline (predict the training mean) | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 | validation (64) |
 | Zhang et al. (2026), Personality BERT, Table 5 | 0.117 | 0.292 | 0.090 | 0.250 | 0.187 | test (130) |
+| Mean baseline, **self-reports** (`--target self`) | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 | validation (64) |
+
+Self-reports vary more than observer ratings (SD 0.55–0.74 vs 0.43–0.51), so every self-report MSE is larger,
+the baseline's too. Compare self-report runs with observer runs on r and R², never on MSE.
 
 ## Overview
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R12 | 2026-12-09 | Personality BERT, full fine-tuning, **self-reports** | `--target self`, in `screen` | 2 × 20 (stopped) | ~309 min per seed | 0.345 ± 0.003 (self; baseline 0.352) | 0.233 / 0.534 / 0.365 / 0.247 | done (stopped after 2 seeds: memory) |
+| R11 | 2026-12-08 | Personality BERT, only the top encoder layer trained, **self-reports** | `--target self --frozen-layers 11 --seeds 3`, in `screen` | 3 × 20 | ~147 min per seed | 0.342 ± 0.002 (self; baseline 0.352) | 0.227 / 0.522 / 0.382 / 0.238 | done |
+| R10 | 2026-12-08 | Frozen BERT, mean vector + ridge, **self-reports** | `frozen_encoders/probe.py bert_base_mean --target self` | – (no seeds, no epochs) | seconds | 0.331 (self; baseline 0.352) | 0.234 / 0.507 / 0.376 / 0.207 | done |
+| R09 | 2026-12-08 | Frozen BERT, [CLS] vector + ridge, **self-reports** | `frozen_encoders/probe.py bert_base_cls --target self` | – (no seeds, no epochs) | seconds | 0.343 (self; baseline 0.352) | 0.236 / 0.527 / 0.385 / 0.225 | done |
+| R08 | 2026-12-08 | Frozen BERT, mean vector + ridge | `frozen_encoders/extract_bert.py`, then `probe.py bert_base_mean` | – (no seeds, no epochs) | seconds (+ one extraction) | **0.171** | 0.171 / 0.190 / 0.159 / 0.165 | done |
+| R07 | 2026-12-08 | Frozen BERT, [CLS] vector + ridge | `frozen_encoders/extract_bert.py`, then `probe.py bert_base_cls` | – (no seeds, no epochs) | seconds (+ one extraction) | **0.183** | 0.170 / 0.210 / 0.181 / 0.171 | done |
+| R06 | 2026-12-08 | Personality BERT, only the top encoder layer trained | `--seeds 3 --epochs 20 --frozen-layers 11`, in `screen` | 3 × 20 | ~146 min per seed | **0.176** ± 0.001 | 0.159 / 0.194 / 0.174 / 0.175 | done |
 | R05 | 2026-12-04 | Personality BERT, lower 8 layers + embeddings frozen | `--smoke`, then `--seeds 1 --epochs 10 --frozen-layers 8`, in `screen` | 1 × 10 | 102 min | **0.173** (1 seed) | 0.155 / 0.178 / 0.167 / 0.191 | done |
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R01–R03 | 2026-12-03 | Personality BERT (spec) | `--smoke`, full run | – | – | – | – | failed (memory, head offset, terminal closed) |
 
-## Conclusions so far (after R05, 2026-12-08)
+## Conclusions so far (after R12, 2026-12-10)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -55,18 +66,35 @@ final run (`--final`).
    in R04 it is the same (0.19 at epoch 1, 0.19 at epoch 20, while the training loss falls to 0.03). The model
    only memorises the training answers; the C answer (q6) seems to carry little usable signal.
    R04 remains the replication; R05 is a robustness check and a cheaper base for the extensions.
+7. **Training only the top encoder layer gives the same score (R06, 3 seeds).** 0.176 ± 0.001 with 7.7 M instead
+   of 109.5 M trainable parameters, ~146 min per seed, and hardly any overfitting. It was still improving at
+   epoch 20. It is also the first fine-tuned run that clearly beats the mean baseline on C (0.175 vs 0.190, on all
+   3 seeds; R04 0.183 on 3 of 4 seeds, R05 0.191). This qualifies point 6: q6 does carry some signal about C, and
+   the models with more trainable weights overfit it.
+8. **BERT does not need to be fine-tuned at all (R07–R08).** Frozen BERT vectors (mean over the tokens) with a
+   ridge head reach 0.171, the best mean, r (0.48) and C (0.165) of all runs, with no training of BERT. All
+   observer runs so far lie between 0.171 and 0.176, within R04's seed spread (SD 0.006): with 452 training
+   participants, fine-tuning adds nothing measurable. Mean pooling beats [CLS] (0.183) when BERT is frozen.
+9. **Self-reports are much harder to predict from the transcripts (R09–R10).** The same frozen model reaches R²
+   0.056 (r 0.24) on the self-reports against 0.205 (r 0.48) on the observer ratings. The traits change places:
+   C is the best-predicted self-report (r 0.43), A is not predictable at all (r 0.06, worse than the baseline).
+10. **Fine-tuning does not help on the self-reports either; it hurts (R11–R12).** Frozen BERT + ridge (R10) 0.331,
+    top layer trained (R11) 0.342, everything trained (R12, 2 seeds) 0.345, mean baseline 0.352. Full
+    fine-tuning overfits after epoch 3; the top-layer model does not overfit but levels off near the baseline.
+    For both targets the best model so far is the cheapest one: frozen BERT, mean vector, ridge head.
 
 **Next steps**
 
-- R05: run a second seed and try more epochs (e.g. `--epochs 15 --frozen-layers 8`) or fewer frozen layers (e.g.
-  `--frozen-layers 4`). A second seed needs a script change (a way to run only seed 1, or freeing memory between
-  seeds) or more WSL memory; see the pitfalls in `CLAUDE.md`.
+- R06 was still improving at epoch 20. Optional: more epochs (e.g. `--epochs 40 --frozen-layers 11`) to see where
+  it levels off. This changes the replication's 20 epochs, so it is a variant, not the replication.
 - Final test evaluation of the replication. The script does not save trained weights, so `--final` trains all
   seeds again before scoring the test set (~4.4 h per seed; `--final --seeds 4` matches R04). Saving the best
   weights per seed locally (git-ignored, never committed) would avoid that; this belongs on a separate branch.
-- Twist: the same model trained on self-reports, and the two-head model (observer + self), compared on the same
-  validation and test participants. Freezing 8 layers would make these runs much cheaper.
-- Report on the poster: neither variant beats the mean baseline for Conscientiousness.
+- Twist: the self-report runs are done (frozen R09–R10, top layer R11, full fine-tuning R12). Still open: the
+  two-head model (observer + self).
+- Report on the poster: Conscientiousness is the hardest observer trait for the fine-tuned models. Full
+  fine-tuning (R04) barely beats the mean baseline (0.183), R05 does not (0.191); R06 and the frozen R08 do
+  (0.175 and 0.165 vs 0.190).
 
 ## How to add a run
 
@@ -117,6 +145,257 @@ Template:
 ```
 
 ## Runs
+
+### R12: full fine-tuning on the self-reports, 2 seeds, 2026-12-09 11:30 (stopped)
+
+- **Why:** the replication's own setup (R04: nothing frozen) on the self-reports, so the self-report models cover
+  the same range as the observer models: frozen (R10), top layer (R11), everything trained (R12).
+- **Branch / commit:** `self-reports`; script with `--target self` (not yet committed when this entry was
+  written).
+- **Command:** inside `screen`, `python replication/replication_script.py --target self` (all other settings as
+  R04).
+- **Changed vs. R04:** only the target: `H_self`, `X_self`, `A_self`, `C_self` instead of `p_*_observer`.
+- **Machine / time:** Mac, CPU only; 296 and 321 min per seed (mean 309 min, ~15 min per epoch). Stopped by hand
+  during the third seed, because the run took up too much of the laptop's memory. The two finished seeds are
+  complete, because the script saves the results after every seed.
+- **Results files:** `replication/results/2026-12-09_1130_self_scores.csv`, `_history.csv`, `_curves.png`. The
+  plot was drawn afterwards with `python replication/report.py 2026-12-09_1130_self`, because the run stopped
+  before its end. No `_r_r2.csv` (the script writes it only at the end of a run); r and R² below are averaged
+  from `_scores.csv`.
+- **Validation MSE at the best epoch (64 participants):**
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | 3 | 0.231 | 0.533 | 0.359 | 0.249 | 0.343 |
+  | 1 | 3 | 0.235 | 0.535 | 0.371 | 0.245 | 0.347 |
+  | **Mean (SD)** | | **0.233** (0.003) | **0.534** (0.002) | **0.365** (0.009) | **0.247** (0.002) | **0.345** (0.003) |
+  | R11, top layer only, mean of 3 seeds | 13–15 | 0.227 | 0.522 | 0.382 | 0.238 | 0.342 |
+  | R10, frozen BERT (mean vector) + ridge | – | 0.234 | 0.507 | 0.376 | 0.207 | 0.331 |
+  | Mean baseline (self-reports) | | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 |
+
+- **Validation r and R² at the best epoch (64 participants):** average (SD) over 2 seeds; optimistic, because
+  the best epoch is chosen on the same participants.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | r | 0.171 (0.000) | 0.168 (0.018) | 0.187 (0.032) | 0.197 (0.010) | 0.181 (0.001) |
+  | R² | 0.019 (0.011) | 0.016 (0.003) | 0.012 (0.024) | 0.002 (0.009) | 0.012 (0.007) |
+  | Mean baseline R² (self-reports) | −0.010 | −0.008 | −0.005 | −0.004 | −0.007 |
+
+- **Learning curves (2 seeds):**
+
+  ![Learning curves of R12](results/2026-12-09_1130_self_curves.png)
+
+- **What we learned:**
+  - Full fine-tuning overfits the self-reports within a few epochs. Both seeds keep epoch 3; after that the
+    validation loss rises far above the mean baseline (0.447 per trait at epoch 20 against 0.352) while the
+    training loss falls to 0.05. X rises the most (0.75 against a baseline of 0.547). R04 showed the same pattern
+    on the observer ratings, but later (best epoch ~7): with less signal to learn, memorising starts sooner.
+  - At the kept epoch the model barely beats the baseline (0.345 vs 0.352, R² 0.012): the weakest self-report
+    model, even though its numbers are optimistic. Epoch 3 is a model that has hardly moved from the mean.
+  - Same order as on the observer ratings, but clearer: the more of BERT is trained, the worse. Frozen + ridge
+    (R10) 0.331, top layer (R11) 0.342, everything (R12) 0.345, baseline 0.352.
+  - A has r 0.19 here (R10, R11: 0.06), but with 64 participants an r below about 0.25 cannot be told apart from 0.
+  - The two seeds agree closely (0.343 and 0.347), so a third seed would hardly change these conclusions.
+- **Status:** done (stopped after 2 of the planned seeds).
+
+### R11: only the top encoder layer trained, on the self-reports, 3 seeds, 2026-12-08 21:48
+
+- **Why:** the self-report counterpart of R06, so self and observer ratings can be compared with the same
+  fine-tuned model (frozen probes: R09–R10).
+- **Branch / commit:** `self-reports`; script with `--target self` (not yet committed when this entry was
+  written).
+- **Command:** inside `screen`, `python replication/replication_script.py --target self --frozen-layers 11 --seeds 3`
+- **Changed vs. R06:** only the target: `H_self`, `X_self`, `A_self`, `C_self` instead of `p_*_observer`.
+- **Machine / time:** Mac, CPU only; 125–162 min per seed (mean 147 min, like R06); 7.3 h in total.
+- **Results files:** `replication/results/2026-12-08_2148_self_scores.csv`, `_r_r2.csv`, `_history.csv`,
+  `_curves.png` (no `_vs_zhang.csv`: Zhang et al. predict observer ratings only)
+- **Validation MSE at the best epoch (64 participants):**
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | 13 | 0.224 | 0.525 | 0.378 | 0.236 | 0.341 |
+  | 1 | 15 | 0.233 | 0.522 | 0.382 | 0.239 | 0.344 |
+  | 2 | 14 | 0.224 | 0.519 | 0.387 | 0.240 | 0.342 |
+  | **Mean (SD)** | | **0.227** (0.005) | **0.522** (0.003) | **0.382** (0.004) | **0.238** (0.002) | **0.342** (0.002) |
+  | R10, frozen BERT (mean vector) + ridge | – | 0.234 | 0.507 | 0.376 | 0.207 | 0.331 |
+  | Mean baseline (self-reports) | | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 |
+
+- **Validation r and R² at the best epoch (64 participants):** average (SD) over 3 seeds, from `_r_r2.csv`;
+  optimistic, because the best epoch is chosen on the same participants.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | r | 0.247 (0.061) | 0.219 (0.033) | 0.056 (0.056) | 0.256 (0.044) | 0.194 (0.005) |
+  | R² | 0.043 (0.023) | 0.038 (0.006) | −0.035 (0.012) | 0.037 (0.010) | 0.021 (0.007) |
+  | R06 R² (same model, observer ratings) | 0.159 | 0.312 | 0.204 | 0.070 | 0.186 |
+  | Mean baseline R² (self-reports) | −0.010 | −0.008 | −0.005 | −0.004 | −0.007 |
+
+- **Learning curves (3 seeds):**
+
+  ![Learning curves of R11](results/2026-12-08_2148_self_curves.png)
+
+- **What we learned:**
+  - Only just better than the baseline (0.342 vs 0.352, R² 0.021) and worse than the frozen probe (R10: 0.331,
+    R² 0.056), although R11's numbers are optimistic and R10's are not. As on the observer ratings, training a
+    layer adds nothing over frozen BERT + ridge; here it is clearly worse (r 0.19 vs 0.24).
+  - The same model explains far less of the self-reports than of the observer ratings (R² 0.021 vs 0.186 in R06),
+    as the frozen probes showed (R09–R10).
+  - A cannot be predicted: its validation loss is above the baseline in every epoch (0.375 at epoch 1, 0.392 at
+    epoch 20, baseline 0.371) and r is 0.06, as in R10. H, X and C improve a little over the epochs.
+  - No overfitting: the training loss stays above the validation loss in every epoch (0.36 vs 0.345 per trait at
+    epoch 20; the training loss is measured with dropout on). The validation loss levels off from about epoch 10
+    and the best epochs are 13–15. Unlike R06 on the observer ratings, which was still improving at epoch 20,
+    more epochs would not help here.
+- **Status:** done.
+
+### R09–R10: frozen BERT + ridge head on the self-reports, 2026-12-08
+
+- **Why:** first look at the twist: how well do the same transcripts predict what the participants say about
+  themselves? Frozen probes first, because they take seconds.
+- **Branch / commit:** `self-reports`; `probe.py` as in 29dc48d (it already had `--target self`).
+- **Commands:** `python frozen_encoders/probe.py bert_base_cls --target self` (R09) and
+  `python frozen_encoders/probe.py bert_base_mean --target self` (R10), on the embedding files of R07–R08.
+- **Changed vs. R07–R08:** only the target: `H_self`, `X_self`, `A_self`, `C_self` instead of `p_*_observer`.
+- **Results files:** `frozen_encoders/results/bert_base_cls_self_scores.csv`, `bert_base_mean_self_scores.csv`
+- **Validation MSE (64 participants):** larger than the observer numbers for every model, the baseline included,
+  because self-reports vary more. Compare with the observer runs on r and R² (next table), not on MSE.
+
+  | Run | Vector | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | R09 | [CLS] | 0.236 | 0.527 | 0.385 | 0.225 | 0.343 |
+  | R10 | mean | 0.234 | 0.507 | 0.376 | 0.207 | **0.331** |
+  | Mean baseline (self-reports) | | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 |
+
+  Chosen alpha (R09 / R10): H 31623 / 3162, X 10000 / 10000, A 10000 / 10000, C 3162 / 3162. Mostly larger than
+  for the observer ratings: the cross-validation keeps the predictions closer to the mean, as expected when there
+  is less signal. None at the edge of the grid.
+
+- **Validation r and R² (64 participants):**
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | R09 r | 0.180 | 0.194 | −0.008 | 0.319 | 0.171 |
+  | R09 R² | 0.006 | 0.028 | −0.044 | 0.090 | 0.020 |
+  | R10 r | 0.187 | 0.271 | 0.057 | 0.433 | 0.237 |
+  | R10 R² | 0.012 | 0.065 | −0.019 | 0.165 | 0.056 |
+  | R08 R² (same model, observer ratings) | 0.101 | 0.326 | 0.271 | 0.124 | 0.205 |
+  | Mean baseline R² (self-reports) | −0.010 | −0.008 | −0.005 | −0.004 | −0.007 |
+
+- **Learning curves:** none (no epochs).
+- **What we learned:**
+  - The self-reports are much harder to predict: R² 0.056 against 0.205 for the same model on the observer
+    ratings (r 0.24 vs 0.48). This fits the data: the observers rated these very interviews, while the
+    self-reports come from a questionnaire, and across all participants self-report and observer rating correlate
+    only 0.22 (H) to 0.42 (X).
+  - The traits change places. C, the hardest observer trait for the fine-tuned models, is the best-predicted
+    self-report (R10: r 0.43, R² 0.165). A, well predicted for the observers (R² 0.271), is not predictable at all
+    here (r 0.06, MSE above the baseline). X drops from R² 0.326 to 0.065.
+  - With 64 participants, an r below about 0.25 cannot be told apart from 0 (95 % interval roughly ± 0.25). Only
+    C is clearly above 0; X is borderline.
+  - Mean pooling beats [CLS] again, on every trait.
+- **Status:** done.
+
+### R07–R08: frozen BERT + ridge head, no fine-tuning, 2026-12-08
+
+- **Why:** R05 and R06 suggest that fine-tuning BERT adds little. R07–R08 test the extreme case: BERT is not
+  trained at all. It is also the setup for other encoders (SurveyBot3000): the same probe on other vectors.
+- **Branch / commit:** `TryoutSession`, 29dc48d (`frozen_encoders/`).
+- **Commands:** `python frozen_encoders/extract_bert.py` (once; writes both vector files to `data/embeddings/`,
+  git-ignored), then `python frozen_encoders/probe.py bert_base_cls` (R07) and
+  `python frozen_encoders/probe.py bert_base_mean` (R08).
+- **Model:** pretrained `bert_base_en_uncased`, frozen; same cleaning, 512-token limit and routing (q3 → H, …) as
+  the replication. Each answer becomes one 768-number vector: R07 the [CLS] vector (what the replication's heads
+  read), R08 the mean over the answer's tokens (padding left out). One ridge regression per trait (NumPy),
+  features standardised on the training set, alpha chosen by 5-fold cross-validation on the training set only
+  (grid 10^-1 to 10^6). Deterministic: no seeds.
+- **Machine / time:** Mac, CPU only. The extraction is one forward pass over the 2,584 answers (it ran while R06
+  was training); each probe takes seconds.
+- **Results files:** `frozen_encoders/results/bert_base_cls_observer_scores.csv`, `bert_base_mean_observer_scores.csv`
+- **Validation MSE (64 participants):**
+
+  | Run | Vector | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | R07 | [CLS] | 0.170 | 0.210 | 0.181 | 0.171 | 0.183 |
+  | R08 | mean | 0.171 | 0.190 | 0.159 | 0.165 | **0.171** |
+  | R04, mean of 4 seeds | full fine-tuning | 0.172 | 0.176 | 0.163 | 0.183 | 0.174 |
+  | Mean baseline | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+  Chosen alpha (R07 / R08): H 3162 / 1000, X 1000 / 3162, A 3162 / 1000, C 3162 / 3162. None at the edge of the
+  grid.
+
+- **Validation r and R² (64 participants):** unlike the fine-tuned runs these are not optimistic, because alpha is
+  chosen without looking at the validation set.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | R07 r | 0.428 | 0.504 | 0.430 | 0.322 | 0.421 |
+  | R07 R² | 0.101 | 0.254 | 0.173 | 0.092 | 0.155 |
+  | R08 r | 0.426 | 0.589 | 0.523 | 0.373 | 0.478 |
+  | R08 R² | 0.101 | 0.326 | 0.271 | 0.124 | 0.205 |
+  | Mean baseline R² | −0.036 | −0.000 | −0.013 | −0.010 | −0.015 |
+
+- **Learning curves:** none (no epochs; the ridge head is solved in one step).
+- **What we learned:**
+  - A frozen BERT with mean pooling (R08) is as good as full fine-tuning: 0.171 against 0.174 ± 0.006 (R04), with
+    the best r (0.48) and R² (0.21) of all runs so far. The difference to R04 lies within R04's seed spread, so
+    "as good", not "better", and R08 is a single deterministic fit. It needs one forward pass instead of ~18 h of
+    training.
+  - Mean pooling beats [CLS] on X, A and C and ties on H: without fine-tuning, the [CLS] vector is a weak summary
+    of a text.
+  - Best C of all runs (0.165 vs 0.190, r 0.37): q6 does carry signal about C; the fine-tuned models overfit it.
+- **Status:** done.
+
+### R06: only the top encoder layer trained, 3 seeds, 2026-12-08 13:43
+
+- **Why:** R05 (8 layers frozen) overfit less at the same score, but had 1 seed only. R06 tests the cheapest
+  fine-tuned variant: is one trainable layer above an otherwise frozen BERT enough?
+- **Branch / commit:** `TryoutSession`; script as in 35dbe9b; results committed in 29dc48d.
+- **Command:** inside `screen`, `python replication/replication_script.py --seeds 3 --epochs 20 --frozen-layers 11`
+- **Changed vs. R04:** embeddings and encoder layers 0–10 frozen: 7.7 M of 109.5 M parameters trainable (0.6 M
+  of them BERT's unused pooler). Unchanged: 20 epochs, heads, [CLS], learning rate 1e-5, batch 1 × 32
+  accumulation steps, best-epoch selection.
+- **Machine / time:** Mac, CPU only; 135–154 min per seed (mean 146 min, ~7.3 min per epoch); 7.3 h in total.
+- **Results files:** `replication/results/2026-12-08_1343_scores.csv`, `_r_r2.csv`, `_history.csv`, `_curves.png`,
+  `_vs_zhang.csv`
+- **Validation MSE at the best epoch (64 participants):**
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | 20 | 0.158 | 0.189 | 0.173 | 0.187 | 0.176 |
+  | 1 | 20 | 0.166 | 0.198 | 0.172 | 0.168 | 0.176 |
+  | 2 | 18 | 0.155 | 0.195 | 0.178 | 0.171 | 0.175 |
+  | **Mean (SD)** | | **0.159** (0.006) | **0.194** (0.005) | **0.174** (0.003) | **0.175** (0.010) | **0.176** (0.001) |
+  | R04, mean of 4 seeds | 7 (3 of 4) | 0.172 | 0.176 | 0.163 | 0.183 | 0.174 |
+  | Mean baseline | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+- **Validation r and R² at the best epoch (64 participants):** average (SD) over 3 seeds; optimistic, because the
+  best epoch is chosen on the same participants.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | r | 0.423 (0.068) | 0.565 (0.016) | 0.468 (0.029) | 0.296 (0.063) | 0.438 (0.013) |
+  | R² | 0.159 (0.031) | 0.312 (0.017) | 0.204 (0.016) | 0.070 (0.054) | 0.186 (0.007) |
+  | Mean baseline R² | −0.036 | −0.000 | −0.013 | −0.010 | −0.015 |
+
+- **Learning curves (3 seeds):**
+
+  ![Learning curves of R06](results/2026-12-08_1343_curves.png)
+
+- **What we learned:**
+  - Same score as R04 and R05 (0.176 vs 0.174 ± 0.006), with a fourteenth of the trainable weights and about half
+    of R04's time per seed. The seeds agree closely on the mean (SD 0.001); per trait they differ more (SD
+    0.003–0.010).
+  - Hardly any overfitting: at epoch 20 the training loss is 0.158 per trait and the validation loss 0.176
+    (averages over seeds; R04's training loss fell to ~0.025).
+  - Not finished: best epochs 20, 20 and 18, and the validation loss still falls at epoch 20 (0.226 per trait at
+    epoch 1, 0.176 at epoch 20). More epochs would probably lower it a little further.
+  - C beats the mean baseline on all 3 seeds (0.175 vs 0.190). Its validation loss falls slowly over all 20 epochs
+    (0.196 to 0.175), while in R04 and R05 it stayed flat at ~0.19.
+  - Preview against Zhang et al. (our validation vs their test set, 95 % bootstrap CI): no clear difference on
+    the mean (0.176 vs 0.187) and on H; ours lower on X (0.194 vs 0.292) and C (0.175 vs 0.250), higher on A
+    (0.174 vs 0.090). Like R05, except that C is now clearly lower too (R05: no clear difference).
+- **Status:** done.
 
 ### R05: less overfitting by freezing the lower BERT layers, 2026-12-04 18:55
 

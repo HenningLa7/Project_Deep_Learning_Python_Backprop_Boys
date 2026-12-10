@@ -31,7 +31,12 @@ RESULTS_DIR = Path(__file__).resolve().parent / "results"  # aggregate results o
 TRAITS = ["H", "X", "A", "C"]
 TRAIT_NAMES = {"H": "Honesty-Humility", "X": "Extraversion", "A": "Agreeableness", "C": "Conscientiousness"}
 
+# Which rating the model predicts (--target in replication_script.py): the observers' ratings of the
+# personality questions (the replication) or the participants' self-reports (the twist).
+TARGETS = ["observer", "self"]
+
 # Test MSE of Personality BERT reported by Zhang et al. (2026), Table 5. This is the score we compare with.
+# These are observer ratings, so there is nothing of Zhang et al. to compare the self-report runs with.
 # Caution (CLAUDE.md): these numbers equal the plain "BERT" row of the PersonalityLLM paper, which used another split.
 ZHANG_MSE = {"H": 0.117, "X": 0.292, "A": 0.090, "C": 0.250, "mean": 0.187}
 
@@ -50,6 +55,18 @@ SECONDARY_TEXT_COLOR = "#666666"
 
 
 # =====================================================================================================
+# Targets
+# =====================================================================================================
+def target_column(trait, target="observer"):
+    """Name of the data column with the rating to predict, e.g. "p_H_observer" or "H_self"."""
+    if target == "observer":
+        return f"p_{trait}_observer"
+    if target == "self":
+        return f"{trait}_self"
+    raise ValueError(f'target must be one of {TARGETS}, not "{target}"')
+
+
+# =====================================================================================================
 # Learning curves
 # =====================================================================================================
 def style_axes(ax):
@@ -64,7 +81,7 @@ def style_axes(ax):
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
 
 
-def plot_learning_curves(history, baseline, out_file, title):
+def plot_learning_curves(history, baseline, out_file, title, show_zhang=True):
     """Draw training and validation MSE per epoch and save the picture as a PNG file.
 
     One panel for the mean of the four traits (the number the best epoch is chosen on) and one per trait.
@@ -72,7 +89,7 @@ def plot_learning_curves(history, baseline, out_file, title):
     - Dots: the epoch that was kept for each seed (lowest validation loss).
     - Grey dashed line: the mean baseline on the validation set. A useful model stays below it.
     - Black dotted line: Zhang et al.'s Personality BERT. That is a test score, so for validation curves it is
-      only a rough guide.
+      only a rough guide. Left out with show_zhang=False (self-report runs: Zhang et al. predict observer ratings).
 
     history:  the run's history table, one row per seed and epoch (as saved in results/<run>_history.csv).
     baseline: validation MSE of the mean baseline, per trait and "mean".
@@ -114,8 +131,9 @@ def plot_learning_curves(history, baseline, out_file, title):
         # Reference lines.
         ax.axhline(baseline[panel], color=BASELINE_COLOR, linestyle="--", linewidth=1.2,
                    label="mean baseline (validation)")
-        ax.axhline(ZHANG_MSE[panel], color=ZHANG_COLOR, linestyle=":", linewidth=1.5,
-                   label="Zhang et al. Personality BERT (test)")
+        if show_zhang:
+            ax.axhline(ZHANG_MSE[panel], color=ZHANG_COLOR, linestyle=":", linewidth=1.5,
+                       label="Zhang et al. Personality BERT (test)")
 
         if panel == "mean":
             ax.set_title("Mean of the four traits", fontweight="bold")
@@ -214,13 +232,13 @@ def compare_with_zhang(y_true, predictions_per_seed):
 # =====================================================================================================
 # On its own: learning curves of an earlier run
 # =====================================================================================================
-def mean_baseline_mse(data, split):
+def mean_baseline_mse(data, split, target="observer"):
     """MSE of always predicting the training mean, on one split ("validation" or "testing"), per trait and mean."""
     train = data[data["split"] == "training"]
     evaluation = data[data["split"] == split]
     scores = {}
     for trait in TRAITS:
-        column = f"p_{trait}_observer"
+        column = target_column(trait, target)
         scores[trait] = float(np.mean((evaluation[column] - train[column].mean()) ** 2))
     scores["mean"] = float(np.mean(list(scores.values())))
     return scores
@@ -236,14 +254,22 @@ def main():
         parser.error(f"{history_file} does not exist")
     history = pd.read_csv(history_file)
 
+    # Which rating the run predicted. Runs from before the --target option have no "target" column: observer.
+    scores = pd.read_csv(RESULTS_DIR / f"{args.run_name}_scores.csv")
+    if "target" in scores.columns:
+        target = scores["target"].iloc[0]
+    else:
+        target = "observer"
+
     data = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
-    baseline_val = mean_baseline_mse(data, "validation")
+    baseline_val = mean_baseline_mse(data, "validation", target)
 
     n_seeds = history["seed"].nunique()
     n_epochs = history["epoch"].max()
     out_file = RESULTS_DIR / f"{args.run_name}_curves.png"
-    plot_learning_curves(history, baseline_val, out_file, title=f"Run {args.run_name}: {n_seeds} seed(s), "
-                                                                f"{n_epochs} epochs")
+    plot_learning_curves(history, baseline_val, out_file,
+                         title=f"Run {args.run_name}: {target} ratings, {n_seeds} seed(s), {n_epochs} epochs",
+                         show_zhang=(target == "observer"))
     print(f"Saved {out_file}")
 
 
