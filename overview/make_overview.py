@@ -111,6 +111,8 @@ def find_newest_results(frozen_layers):
         if "_final" in scores_file.name:
             continue  # the final test run is not part of the overview
         scores = pd.read_csv(scores_file)
+        if "target" in scores.columns and (scores["target"] != "observer").any():
+            continue  # this overview shows the observer runs only (older runs have no "target" column)
         if "frozen_layers" in scores.columns and (scores["frozen_layers"] == frozen_layers).all():
             newest = scores_file.name.replace("_scores.csv", "")
     return newest
