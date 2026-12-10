@@ -1,0 +1,2 @@
+name,target,alpha_H,val_H,val_r_H,val_r2_H,val_baseline_H,alpha_X,val_X,val_r_X,val_r2_X,val_baseline_X,alpha_A,val_A,val_r_A,val_r2_A,val_baseline_A,alpha_C,val_C,val_r_C,val_r2_C,val_baseline_C,val_mean,val_r_mean,val_r2_mean,val_baseline_mean
+surveybot_sent,self,10000.0,0.228,0.2581,0.0388,0.2396,10000.0,0.4559,0.4744,0.1597,0.5469,10000.0,0.3629,0.1558,0.0172,0.3713,3162.2777,0.2193,0.3379,0.1136,0.2484,0.3165,0.3066,0.0823,0.3515

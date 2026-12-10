@@ -25,6 +25,10 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R20 | 2026-12-10 | Frozen SurveyBot3000, sentence average + ridge, **self-reports** | `frozen_encoders/probe.py surveybot_sent --target self` | – (no seeds, no epochs) | seconds | **0.317** (self; baseline 0.352) | 0.228 / 0.456 / 0.363 / 0.219 | done |
+| R19 | 2026-12-10 | Frozen SurveyBot3000, whole answer + ridge, **self-reports** | `frozen_encoders/probe.py surveybot_full --target self` | – (no seeds, no epochs) | seconds | 0.321 (self; baseline 0.352) | 0.225 / 0.463 / 0.369 / 0.228 | done |
+| R18 | 2026-12-10 | Frozen SurveyBot3000, sentence average + ridge | `frozen_encoders/extract_sentence_encoder.py --model surveybot`, then `probe.py surveybot_sent` | – (no seeds, no epochs) | seconds (+ one extraction) | 0.160 | 0.178 / 0.156 / 0.150 / 0.156 | done |
+| R17 | 2026-12-10 | Frozen SurveyBot3000, whole answer + ridge | `frozen_encoders/extract_sentence_encoder.py --model surveybot`, then `probe.py surveybot_full` | – (no seeds, no epochs) | seconds (+ one extraction) | **0.152** | 0.170 / 0.153 / 0.143 / 0.140 | done |
 | R16 | 2026-12-10 | Frozen all-mpnet-base-v2, sentence average + ridge, **self-reports** | `frozen_encoders/probe.py mpnet_sent --target self` | – (no seeds, no epochs) | seconds | 0.350 (self; baseline 0.352) | 0.304 / 0.493 / 0.371 / 0.234 | done |
 | R15 | 2026-12-10 | Frozen all-mpnet-base-v2, whole answer + ridge, **self-reports** | `frozen_encoders/probe.py mpnet_full --target self` | – (no seeds, no epochs) | seconds | 0.343 (self; baseline 0.352) | 0.227 / 0.533 / 0.373 / 0.240 | done |
 | R14 | 2026-12-10 | Frozen all-mpnet-base-v2, sentence average + ridge | `frozen_encoders/extract_sentence_encoder.py --model mpnet`, then `probe.py mpnet_sent` | – (no seeds, no epochs) | seconds (+ one extraction) | 0.176 | 0.184 / 0.174 / 0.160 / 0.186 | done |
@@ -40,7 +44,7 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R01–R03 | 2026-12-03 | Personality BERT (spec) | `--smoke`, full run | – | – | – | – | failed (memory, head offset, terminal closed) |
 
-## Conclusions so far (after R16, 2026-12-10)
+## Conclusions so far (after R20, 2026-12-10)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -90,6 +94,10 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
     ties with frozen BERT on the observer ratings (0.171 both) and is worse on the self-reports (0.343 vs 0.331).
     Averaging sentence vectors gives the best Extraversion of all runs (r 0.66) but loses H and C. These runs
     are the reference for SurveyBot3000, which is the same model with extra training on survey items.
+12. **Training on psychological items helps: SurveyBot3000 is the best model so far (R17–R20).** Frozen, with a
+    ridge head, it reaches 0.152 on the observer ratings (R² 0.29; frozen BERT 0.171, fine-tuned replication
+    0.174, baseline 0.223) and 0.317 on the self-reports (R² 0.08; frozen BERT 0.331). It beats its own base model
+    (MPNet) in every comparison, so the gain comes from the survey training. The gain is in X, A and C, not in H.
 
 **Next steps**
 
@@ -100,9 +108,8 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
   weights per seed locally (git-ignored, never committed) would avoid that; this belongs on a separate branch.
 - Twist: the self-report runs are done (frozen R09–R10, top layer R11, full fine-tuning R12). Still open: the
   two-head model (observer + self).
-- SurveyBot3000: request access on Hugging Face once, then
-  `python frozen_encoders/extract_sentence_encoder.py --model surveybot` and the same four probes as R13–R16
-  (`surveybot_full`, `surveybot_sent`, each also with `--target self`). Compare with R13–R16.
+- SurveyBot3000 is done (R17–R20). Before the test set: decide which version goes into the final run and write
+  it down here (one choice for both targets keeps it simple), then `probe.py <name> --final` (seconds).
 - Report on the poster: Conscientiousness is the hardest observer trait for the fine-tuned models. Full
   fine-tuning (R04) barely beats the mean baseline (0.183), R05 does not (0.191); R06 and the frozen R08 do
   (0.175 and 0.165 vs 0.190).
@@ -156,6 +163,80 @@ Template:
 ```
 
 ## Runs
+
+### R17–R20: frozen SurveyBot3000 + ridge head, 2026-12-10
+
+- **Why:** SurveyBot3000 (Hommel & Arslan, 2025) is all-mpnet-base-v2 trained further so that the similarity of
+  two survey items predicts how strongly people's answers to them correlate. Compared with R13–R16 (the same
+  model without that training, same script, same probe), this shows what training on psychological items adds.
+- **Branch / commit:** `sentence-encoders`; `frozen_encoders/extract_sentence_encoder.py` (not yet committed when
+  this entry was written).
+- **Commands:** `python frozen_encoders/extract_sentence_encoder.py --model surveybot` (once; loads
+  `hf://magnolia-psychometrics/surveybot3000`, gated access, needs `safetensors`; writes
+  `data/embeddings/surveybot_full.npz` and `surveybot_sent.npz`, git-ignored), then `python frozen_encoders/probe.py`
+  with `surveybot_full` (R17), `surveybot_sent` (R18), `surveybot_full --target self` (R19),
+  `surveybot_sent --target self` (R20).
+- **Model:** as R13–R16 (mean over the tokens, length 1, at most 384 tokens, text not cleaned, whole answer and
+  sentence average), read from SurveyBot's own configuration. Check before the run: on the paper's example items
+  (p. 6), our all-mpnet-base-v2 gives the paper's values ("I am the life of the party" vs "I make friends easily"
+  0.32, vs "I keep in the background" 0.35), and SurveyBot3000 gives 0.39 and −0.51, so the opposite statement
+  gets a negative similarity, as intended. Both conversions into KerasHub are correct.
+- **Machine / time:** Mac, CPU only; one extraction, then seconds per probe.
+- **Results files:** `frozen_encoders/results/surveybot_full_observer_scores.csv`, `surveybot_sent_observer_scores.csv`,
+  `surveybot_full_self_scores.csv`, `surveybot_sent_self_scores.csv`
+- **Validation MSE (64 participants):**
+
+  | Run | Target | Vector | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|---|
+  | R17 | observer | SurveyBot, whole answer | 0.170 | 0.153 | 0.143 | 0.140 | **0.152** |
+  | R18 | observer | SurveyBot, sentence average | 0.178 | 0.156 | 0.150 | 0.156 | 0.160 |
+  | R13 | observer | MPNet, whole answer | 0.162 | 0.187 | 0.164 | 0.171 | 0.171 |
+  | R08 | observer | BERT, mean vector | 0.171 | 0.190 | 0.159 | 0.165 | 0.171 |
+  | Mean baseline | observer | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+  | R19 | self | SurveyBot, whole answer | 0.225 | 0.463 | 0.369 | 0.228 | 0.321 |
+  | R20 | self | SurveyBot, sentence average | 0.228 | 0.456 | 0.363 | 0.219 | **0.317** |
+  | R15 | self | MPNet, whole answer | 0.227 | 0.533 | 0.373 | 0.240 | 0.343 |
+  | R10 | self | BERT, mean vector | 0.234 | 0.507 | 0.376 | 0.207 | 0.331 |
+  | Mean baseline | self | | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 |
+
+  Chosen alpha (R17 / R18 / R19 / R20): H 1000 / 1000 / 10000 / 10000, X 3162 / 3162 / 10000 / 10000,
+  A 3162 / 3162 / 10000 / 10000, C 3162 / 3162 / 3162 / 3162. None at the edge of the grid.
+
+- **Validation r and R² (64 participants):** not optimistic, because alpha is chosen without the validation set.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | R17 r | 0.385 | 0.701 | 0.606 | 0.537 | 0.557 |
+  | R17 R² | 0.102 | 0.458 | 0.348 | 0.255 | 0.291 |
+  | R18 r | 0.378 | 0.709 | 0.593 | 0.446 | 0.532 |
+  | R18 R² | 0.060 | 0.448 | 0.317 | 0.171 | 0.249 |
+  | R13 R² (MPNet, observer) | 0.144 | 0.337 | 0.252 | 0.091 | 0.206 |
+  | R08 R² (BERT, observer) | 0.101 | 0.326 | 0.271 | 0.124 | 0.205 |
+  | R19 r | 0.276 | 0.457 | 0.111 | 0.298 | 0.285 |
+  | R19 R² | 0.053 | 0.147 | 0.001 | 0.078 | 0.070 |
+  | R20 r | 0.258 | 0.474 | 0.156 | 0.338 | 0.307 |
+  | R20 R² | 0.039 | 0.160 | 0.017 | 0.114 | 0.082 |
+  | R15 R² (MPNet, self) | 0.044 | 0.018 | −0.010 | 0.031 | 0.021 |
+  | R10 R² (BERT, self) | 0.012 | 0.065 | −0.019 | 0.165 | 0.056 |
+
+- **Learning curves:** none (no epochs).
+- **What we learned:**
+  - **SurveyBot3000 is the best encoder so far, on both targets.** Observer ratings: 0.152 (R17) against 0.171 for
+    frozen BERT and MPNet and 0.174 for the fine-tuned replication (R04); 32 % below the mean baseline, R² 0.29
+    instead of 0.21. Self-reports: 0.317 (R20) against 0.331 for frozen BERT; R² 0.08 instead of 0.06.
+  - **The training on survey items is what helps.** SurveyBot and MPNet differ only in that training, and SurveyBot
+    is better in all four pairs: 0.152 vs 0.171 (observer, whole), 0.160 vs 0.176 (observer, sentences), 0.321 vs
+    0.343 (self, whole), 0.317 vs 0.350 (self, sentences).
+  - The gain is in X, A and C. Observer C, the hardest trait so far, goes from R² 0.12 (BERT) to 0.26 (r 0.54);
+    X reaches r 0.70. H does not improve (0.170, as BERT; MPNet 0.162). A guess, not tested: SurveyBot was trained
+    mostly on Big Five-type items, and Honesty-Humility is the HEXACO factor the Big Five lack.
+  - On the self-reports frozen BERT keeps the best C (0.207 vs 0.219); SurveyBot is better on H, X and A.
+  - Whole answer vs sentence average hardly matters for SurveyBot (0.152 vs 0.160 observer, 0.321 vs 0.317 self),
+    unlike MPNet, where the sentence average lost H and C.
+  - Caution: 64 validation participants. The gain (0.019 in MSE) is about three times R04's seed SD, it appears in
+    every MPNet-vs-SurveyBot pair and in three of four traits, and alpha was chosen without the validation set, so
+    it is unlikely to be chance alone; a paired test on the validation participants (or the test set) would settle it.
+- **Status:** done.
 
 ### R13–R16: frozen sentence transformer (all-mpnet-base-v2) + ridge head, 2026-12-10
 

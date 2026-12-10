@@ -223,6 +223,7 @@ Keep this section in sync with the repository.
 | Replication environment | Python 3.12 or 3.13, keras 3.15, keras-hub 0.33, pandas, tqdm, matplotlib; **tensorflow 2.21** on all platforms (see pitfalls). Use a virtual environment outside the repository and outside cloud-synced folders |
 | Progress bars | **tqdm** (`tqdm.keras.TqdmCallback`): team rule that every training command shows a tqdm progress bar; Keras's own bar does not meet it |
 | Plots | **matplotlib** (`replication/report.py`, learning curves as PNG): pandas, NumPy and Keras cannot write image files (pandas' own `.plot` uses matplotlib too). Install with `pip install matplotlib`; the training script imports it at the start, so a missing install fails before training, not after |
+| Models from Hugging Face (SurveyBot3000) | **safetensors** (`pip install safetensors`): KerasHub needs it to read the weight files of Hugging Face models (`hf://…`) and loads them into NumPy, so no PyTorch. Not needed for the KerasHub presets (BERT, all-mpnet-base-v2). Also a Hugging Face login with access to the gated model |
 | Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
 
 ## Platform pitfalls
