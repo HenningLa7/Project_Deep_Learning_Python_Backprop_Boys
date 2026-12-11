@@ -1,0 +1,2 @@
+name,target,alpha_H,val_H,val_r_H,val_r2_H,val_baseline_H,alpha_X,val_X,val_r_X,val_r2_X,val_baseline_X,alpha_A,val_A,val_r_A,val_r2_A,val_baseline_A,alpha_C,val_C,val_r_C,val_r2_C,val_baseline_C,val_mean,val_r_mean,val_r2_mean,val_baseline_mean
+lunaria_items,observer,316.2278,0.1463,0.5942,0.2281,0.1963,100.0,0.1425,0.7261,0.4946,0.282,316.2278,0.1358,0.6384,0.3792,0.2216,316.2278,0.1296,0.5807,0.3116,0.1902,0.1386,0.6349,0.3534,0.2225

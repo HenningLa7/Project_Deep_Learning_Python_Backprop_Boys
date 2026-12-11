@@ -1,0 +1,2 @@
+name,target,alpha_H,val_H,val_r_H,val_r2_H,val_baseline_H,alpha_X,val_X,val_r_X,val_r2_X,val_baseline_X,alpha_A,val_A,val_r_A,val_r2_A,val_baseline_A,alpha_C,val_C,val_r_C,val_r2_C,val_baseline_C,val_mean,val_r_mean,val_r2_mean,val_baseline_mean
+lunaria_construct,observer,10000.0,0.1553,0.5498,0.1811,0.1963,3162.2777,0.172,0.6364,0.3898,0.282,3162.2777,0.1335,0.6352,0.3899,0.2216,10000.0,0.1395,0.5388,0.2592,0.1902,0.1501,0.5901,0.305,0.2225
