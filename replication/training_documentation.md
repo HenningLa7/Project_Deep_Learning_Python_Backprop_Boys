@@ -25,6 +25,20 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R34 | 2026-12-11 | **Final test:** frozen BERT, mean vector + ridge, **self-reports** (as R10) | `frozen_encoders/probe.py bert_base_mean --target self --final` | – (no seeds, no epochs) | seconds | **test 0.463** (self; val 0.331; test baseline 0.478) | test 0.438 / 0.646 / 0.446 / 0.324 | done |
+| R33 | 2026-12-11 | **Final test:** frozen SurveyBot3000, whole answer + ridge, **self-reports** (as R19) | `frozen_encoders/probe.py surveybot_full --target self --final` | – (no seeds, no epochs) | seconds | **test 0.438** (self; val 0.321; test baseline 0.478) | test 0.415 / 0.608 / 0.442 / 0.286 | done |
+| R32 | 2026-12-11 | **Final test:** frozen BERT, mean vector + ridge (as R08) | `frozen_encoders/probe.py bert_base_mean --final` | – (no seeds, no epochs) | seconds | **test 0.194** (val 0.171; test baseline 0.232) | test 0.188 / 0.219 / 0.199 / 0.170 | done |
+| R31 | 2026-12-11 | **Final test:** frozen SurveyBot3000, whole answer + ridge (as R17) | `frozen_encoders/probe.py surveybot_full --final` | – (no seeds, no epochs) | seconds | **test 0.160** (val 0.152; test baseline 0.232) | test 0.172 / 0.167 / 0.158 / 0.142 | done |
+| R30 | 2026-12-11 | **Final test:** Lunaria items + ridge, **self-reports** (as R26) | `frozen_encoders/probe.py lunaria_items --target self --final` | – (no seeds, no epochs) | seconds | **test 0.438** (self; val 0.327; test baseline 0.478) | test 0.410 / 0.639 / 0.425 / 0.278 | done |
+| R29 | 2026-12-11 | **Final test:** Lunaria items + ridge (as R22) | `frozen_encoders/probe.py lunaria_items --final` | – (no seeds, no epochs) | seconds | **test 0.162** (val 0.139; test baseline 0.232) | test 0.175 / 0.188 / 0.164 / 0.120 | done |
+| R28 | 2026-12-11 | Lunaria named features (1,556) + ridge, **self-reports** | `frozen_encoders/probe.py lunaria_named --target self` | – (no seeds, no epochs) | seconds | 0.336 (self; baseline 0.352) | 0.251 / 0.502 / 0.367 / 0.224 | done |
+| R27 | 2026-12-11 | Lunaria construct vector (2,560) + ridge, **self-reports** | `frozen_encoders/probe.py lunaria_construct --target self` | – (no seeds, no epochs) | seconds | 0.332 (self; baseline 0.352) | 0.263 / 0.475 / 0.345 / 0.244 | done |
+| R26 | 2026-12-11 | Lunaria item correlations (240) + ridge, **self-reports** | `frozen_encoders/probe.py lunaria_items --target self` | – (no seeds, no epochs) | seconds | **0.327** (self; baseline 0.352) | 0.249 / 0.472 / 0.341 / 0.247 | done |
+| R25 | 2026-12-11 | Lunaria facet correlations (24) + ridge, **self-reports** | `frozen_encoders/probe.py lunaria_facets --target self` | – (no seeds, no epochs) | seconds | 0.335 (self; baseline 0.352) | 0.256 / 0.476 / 0.349 / 0.256 | done |
+| R24 | 2026-12-11 | Lunaria named features (1,556) + ridge | `frozen_encoders/probe.py lunaria_named` | – (no seeds, no epochs) | seconds | 0.145 | 0.165 / 0.163 / 0.135 / 0.118 | done |
+| R23 | 2026-12-11 | Lunaria construct vector (2,560) + ridge | `frozen_encoders/probe.py lunaria_construct` | – (no seeds, no epochs) | seconds | 0.150 | 0.155 / 0.172 / 0.134 / 0.140 | done |
+| R22 | 2026-12-11 | Lunaria item correlations (240) + ridge | `frozen_encoders/probe.py lunaria_items` | – (no seeds, no epochs) | seconds | **0.139** | 0.146 / 0.142 / 0.136 / 0.130 | done |
+| R21 | 2026-12-11 | Lunaria facet correlations (24) + ridge | `frozen_encoders/extract_lunaria.py` (API, ~8 h, once), then `probe.py lunaria_facets` | – (no seeds, no epochs) | seconds (+ one extraction) | 0.144 | 0.145 / 0.146 / 0.147 / 0.137 | done |
 | R20 | 2026-12-10 | Frozen SurveyBot3000, sentence average + ridge, **self-reports** | `frozen_encoders/probe.py surveybot_sent --target self` | – (no seeds, no epochs) | seconds | **0.317** (self; baseline 0.352) | 0.228 / 0.456 / 0.363 / 0.219 | done |
 | R19 | 2026-12-10 | Frozen SurveyBot3000, whole answer + ridge, **self-reports** | `frozen_encoders/probe.py surveybot_full --target self` | – (no seeds, no epochs) | seconds | 0.321 (self; baseline 0.352) | 0.225 / 0.463 / 0.369 / 0.228 | done |
 | R18 | 2026-12-10 | Frozen SurveyBot3000, sentence average + ridge | `frozen_encoders/extract_sentence_encoder.py --model surveybot`, then `probe.py surveybot_sent` | – (no seeds, no epochs) | seconds (+ one extraction) | 0.160 | 0.178 / 0.156 / 0.150 / 0.156 | done |
@@ -44,7 +58,7 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R01–R03 | 2026-12-03 | Personality BERT (spec) | `--smoke`, full run | – | – | – | – | failed (memory, head offset, terminal closed) |
 
-## Conclusions so far (after R20, 2026-12-10)
+## Conclusions so far (after R34, 2026-12-11)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -98,6 +112,24 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
     ridge head, it reaches 0.152 on the observer ratings (R² 0.29; frozen BERT 0.171, fine-tuned replication
     0.174, baseline 0.223) and 0.317 on the self-reports (R² 0.08; frozen BERT 0.331). It beats its own base model
     (MPNet) in every comparison, so the gain comes from the survey training. The gain is in X, A and C, not in H.
+13. **Lunaria's predicted item correlations are the best observer features so far (R21–R24).** All four Lunaria
+    feature sets beat SurveyBot3000 (0.152) on the observer ratings: items 0.139 (R² 0.35, r 0.63), facets 0.144,
+    named 0.145, construct 0.150 (baseline 0.223). 24 facet correlations, each with a name (e.g. "Sincerity"),
+    do almost as well as the 240 items and better than any 768-number vector. Lunaria also improves H, which
+    SurveyBot did not (r 0.59 vs 0.39), and named features give the best C of all runs (0.118, r 0.61).
+    **On the self-reports Lunaria does not help (R25–R28):** 0.327–0.336 vs SurveyBot 0.317; H self-reports stay
+    unpredictable (r 0.02–0.09). Caution: four variants compared on the same 64 validation participants, so the
+    best one is slightly optimistic; the test run decides.
+
+14. **On the test set, Lunaria and SurveyBot3000 tie (R29–R32, 130 participants, scored once).** Observer test
+    MSE: Lunaria items 0.162 (R² 0.27, r 0.55), SurveyBot3000 0.160 (R² 0.27, r 0.54), frozen BERT 0.194 (R² 0.12),
+    mean baseline 0.232, Zhang et al.'s Personality BERT 0.187. Lunaria's validation lead (0.139 vs 0.152) does not
+    hold: it was partly the noise of 64 participants and the choice of the best of four variants (conclusion 13).
+    Both survey-trained models beat frozen BERT and Zhang's score; Lunaria is best on C (0.120, r 0.66),
+    SurveyBot on X and A. Like the replication preview (conclusion 3), we beat Zhang clearly on X and C and do
+    worse on H and A. **Self-reports (R30, R33, R34):** Lunaria 0.438 (R² 0.09, r 0.30) and SurveyBot3000 0.438
+    (R² 0.08, r 0.28) tie again, frozen BERT 0.463 (R² 0.02, r 0.18), baseline 0.478. The transcripts predict
+    the observer ratings about three times better (R² 0.27) than the self-reports.
 
 **Next steps**
 
@@ -108,8 +140,17 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
   weights per seed locally (git-ignored, never committed) would avoid that; this belongs on a separate branch.
 - Twist: the self-report runs are done (frozen R09–R10, top layer R11, full fine-tuning R12). Still open: the
   two-head model (observer + self).
-- SurveyBot3000 is done (R17–R20). Before the test set: decide which version goes into the final run and write
-  it down here (one choice for both targets keeps it simple), then `probe.py <name> --final` (seconds).
+- Final test runs are done (R29–R34): `lunaria_items`, `surveybot_full` and `bert_base_mean`, each for the
+  observer ratings and the self-reports. Each has seen the test set once; report all six, not only the best.
+- **Decision (2026-12-11): no fine-tuned model gets a final run.** On the validation set fine-tuning adds
+  nothing over frozen BERT (conclusion 8: all fine-tuned runs 0.173–0.176, frozen BERT + ridge 0.171), so the
+  BERT test score is frozen BERT, mean vector + ridge (R32, test 0.194). A final run of R06
+  (`--final --frozen-layers 11 --seeds 3`) was started and stopped by hand before its first seed finished:
+  no test score was computed. A full fine-tuning final run (`--final --seeds 4`) that started by mistake right
+  after it was stopped within minutes, also before any test score. Full fine-tuning (R04, the spec) and R06 are
+  reported with validation scores only.
+- Self-report test runs: the same version per encoder as for the observer ratings (`surveybot_full`,
+  `bert_base_mean`, `lunaria_items`), so each encoder is one model for both targets.
 - Report on the poster: Conscientiousness is the hardest observer trait for the fine-tuned models. Full
   fine-tuning (R04) barely beats the mean baseline (0.183), R05 does not (0.191); R06 and the frozen R08 do
   (0.175 and 0.165 vs 0.190).
@@ -163,6 +204,122 @@ Template:
 ```
 
 ## Runs
+
+### R29–R34: final test runs of the frozen models, 2026-12-11
+
+- **What:** the test set (130 participants) scored once per model with `probe.py <name> --final`. The ridge heads
+  are fitted on the training participants with the alpha chosen by cross-validation, as in R08, R17, R22 and R26;
+  the validation scores in the final files equal those runs, so the models are the same.
+- **Commands:** `python frozen_encoders/probe.py lunaria_items --final` (R29), `lunaria_items --target self --final`
+  (R30), `surveybot_full --final` (R31), `bert_base_mean --final` (R32), `surveybot_full --target self --final`
+  (R33), `bert_base_mean --target self --final` (R34).
+- **Lunaria:** `lunaria-v0-2438e09`, revision `0abea8af3b3329578633ea39d73f53594245090e`.
+- **Results files:** `frozen_encoders/results/<name>_<target>_final_scores.csv`
+- **Test MSE (130 participants):**
+
+  | Run | Target | Model | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|---|
+  | R29 | observer | Lunaria items + ridge | 0.175 | 0.188 | 0.164 | **0.120** | 0.162 |
+  | R31 | observer | SurveyBot3000, whole answer + ridge | 0.172 | **0.167** | **0.158** | 0.142 | **0.160** |
+  | R32 | observer | frozen BERT, mean vector + ridge | 0.188 | 0.219 | 0.199 | 0.170 | 0.194 |
+  | Zhang et al. (2026), Table 5 | observer | Personality BERT | 0.117 | 0.292 | 0.090 | 0.250 | 0.187 |
+  | Mean baseline (test) | observer | | 0.212 | 0.297 | 0.208 | 0.211 | 0.232 |
+  | R30 | self | Lunaria items + ridge | 0.410 | 0.639 | **0.425** | **0.278** | **0.438** |
+  | R33 | self | SurveyBot3000, whole answer + ridge | 0.415 | **0.608** | 0.442 | 0.286 | **0.438** |
+  | R34 | self | frozen BERT, mean vector + ridge | 0.438 | 0.646 | 0.446 | 0.324 | 0.463 |
+  | Mean baseline (test) | self | | 0.425 | 0.703 | 0.449 | 0.337 | 0.478 |
+
+- **Test r and R² (130 participants):**
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | R29 r | 0.449 | 0.602 | 0.479 | 0.662 | 0.548 |
+  | R29 R² | 0.113 | 0.348 | 0.190 | 0.421 | 0.268 |
+  | R31 r | 0.408 | 0.683 | 0.496 | 0.573 | 0.540 |
+  | R31 R² | 0.126 | 0.420 | 0.221 | 0.309 | 0.269 |
+  | R32 r | 0.316 | 0.506 | 0.282 | 0.445 | 0.387 |
+  | R32 R² | 0.046 | 0.240 | 0.021 | 0.174 | 0.120 |
+  | R30 r (self) | 0.202 | 0.324 | 0.230 | 0.427 | 0.296 |
+  | R30 R² (self) | 0.029 | 0.091 | 0.051 | 0.170 | 0.085 |
+  | R33 r (self) | 0.159 | 0.450 | 0.125 | 0.403 | 0.284 |
+  | R33 R² (self) | 0.020 | 0.134 | 0.012 | 0.145 | 0.078 |
+  | R34 r (self) | 0.066 | 0.338 | 0.097 | 0.214 | 0.179 |
+  | R34 R² (self) | −0.035 | 0.081 | 0.004 | 0.032 | 0.021 |
+
+- **Notes / what we learned:** see conclusion 14. All test scores are worse than the validation scores (e.g.
+  Lunaria 0.162 vs 0.139), as expected after model selection on the validation set; the test baseline is also a
+  bit higher (0.232 vs 0.223). The test self-reports vary more than the validation ones (baseline 0.478 vs 0.352),
+  so compare them on R², not MSE.
+
+### R21–R28: Lunaria features + ridge head, 2026-12-11
+
+- **Why:** Lunaria (Magnolia Psychometrics, pilot `lunaria/v0`) is the successor of SurveyBot3000. It predicts how
+  strongly answers to two survey items correlate. Here each transcript sentence is turned into features that say
+  how it relates to the IPIP-HEXACO items, so the ridge head reads trait-shaped features instead of a general
+  sentence vector.
+- **Model:** Lunaria `lunaria-v0-2438e09`, revision `0abea8af3b3329578633ea39d73f53594245090e` (Magnolia asks to
+  report both). Hosted API, no weights.
+- **Branch / commit:** `lunaria`; `frozen_encoders/extract_lunaria.py`, `lunaria_setup.py`, `magnolia_api.py` (Magnolia's client, git-ignored),
+  `hexaco_ipip_items.csv` (not yet committed when this entry was written).
+- **Commands:** `python frozen_encoders/extract_lunaria.py` (once; sends each distinct sentence to `/embeddings`,
+  writes `data/embeddings/lunaria_items.npz`, `_facets`, `_construct`, `_named`, git-ignored), then
+  `python frozen_encoders/probe.py` with `lunaria_facets` (R21), `lunaria_items` (R22), `lunaria_construct` (R23),
+  `lunaria_named` (R24), and the same four with `--target self` (R25–R28).
+- **Extraction:** 646 participants, 2,584 answers, 22,036 sentences (21,410 distinct; 356 over 499 characters cut
+  into pieces of whole words). The first try stopped at 10 % on a dropped connection; the second run continued
+  from the cache (~8 h, 1.5–2.3 s per sentence). 467 API calls in total, including the earlier checks.
+- **Features per answer** (average over its sentences): `items` = 240 predicted correlations with the IPIP-HEXACO
+  items; `facets` = 24 predicted correlations with the facet sum scores; `construct` = 2,560-number construct
+  vector; `named` = Lunaria's 1,556 named features. All values finite.
+- **Machine / time:** Mac, CPU only; seconds per probe.
+- **Results files:** `frozen_encoders/results/lunaria_<facets|items|construct|named>_<observer|self>_scores.csv`
+- **Validation MSE (64 participants):**
+
+  | Run | Target | Features | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|---|
+  | R21 | observer | Lunaria facets (24) | 0.145 | 0.146 | 0.147 | 0.137 | 0.144 |
+  | R22 | observer | Lunaria items (240) | 0.146 | 0.142 | 0.136 | 0.130 | **0.139** |
+  | R23 | observer | Lunaria construct (2,560) | 0.155 | 0.172 | 0.134 | 0.140 | 0.150 |
+  | R24 | observer | Lunaria named (1,556) | 0.165 | 0.163 | 0.135 | 0.118 | 0.145 |
+  | R17 | observer | SurveyBot, whole answer | 0.170 | 0.153 | 0.143 | 0.140 | 0.152 |
+  | Mean baseline | observer | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+  | R25 | self | Lunaria facets (24) | 0.256 | 0.476 | 0.349 | 0.256 | 0.335 |
+  | R26 | self | Lunaria items (240) | 0.249 | 0.472 | 0.341 | 0.247 | **0.327** |
+  | R27 | self | Lunaria construct (2,560) | 0.263 | 0.475 | 0.345 | 0.244 | 0.332 |
+  | R28 | self | Lunaria named (1,556) | 0.251 | 0.502 | 0.367 | 0.224 | 0.336 |
+  | R20 | self | SurveyBot, sentence average | 0.228 | 0.456 | 0.363 | 0.219 | 0.317 |
+  | Mean baseline | self | | 0.240 | 0.547 | 0.371 | 0.248 | 0.352 |
+
+  Chosen alpha (H / X / A / C): R21 31.6 / 10 / 3.16 / 100, R22 316 / 100 / 316 / 316, R23 10000 / 3162 / 3162 /
+  10000, R24 3162 for all, R25 100 / 1000 / 31.6 / 31.6, R26 3162 / 10000 / 1000 / 100, R27 31623 for all,
+  R28 10000 / 3162 / 10000 / 3162. None at the edge of the grid.
+
+- **Validation r and R² (64 participants):** not optimistic per run, because alpha is chosen without the
+  validation set (but the best of four variants is).
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | R21 r | 0.595 | 0.711 | 0.590 | 0.545 | 0.610 |
+  | R21 R² | 0.234 | 0.480 | 0.326 | 0.272 | 0.328 |
+  | R22 r | 0.594 | 0.726 | 0.638 | 0.581 | 0.635 |
+  | R22 R² | 0.228 | 0.495 | 0.379 | 0.312 | 0.353 |
+  | R23 r | 0.550 | 0.636 | 0.635 | 0.539 | 0.590 |
+  | R23 R² | 0.181 | 0.390 | 0.390 | 0.259 | 0.305 |
+  | R24 r | 0.456 | 0.669 | 0.644 | 0.614 | 0.596 |
+  | R24 R² | 0.130 | 0.423 | 0.382 | 0.371 | 0.327 |
+  | R17 R² (SurveyBot, observer) | 0.102 | 0.458 | 0.348 | 0.255 | 0.291 |
+  | R25 r | 0.056 | 0.384 | 0.255 | 0.179 | 0.219 |
+  | R25 R² | −0.080 | 0.122 | 0.054 | −0.036 | 0.015 |
+  | R26 r | 0.058 | 0.400 | 0.299 | 0.253 | 0.252 |
+  | R26 R² | −0.051 | 0.131 | 0.076 | 0.002 | 0.039 |
+  | R27 r | 0.018 | 0.376 | 0.280 | 0.218 | 0.223 |
+  | R27 R² | −0.110 | 0.124 | 0.066 | 0.015 | 0.024 |
+  | R28 r | 0.090 | 0.300 | 0.157 | 0.348 | 0.224 |
+  | R28 R² | −0.060 | 0.074 | 0.005 | 0.095 | 0.029 |
+
+- **Notes / what we learned:** see conclusion 13. The small features win: the 24 facet and 240 item correlations
+  need little penalty (alpha 3–316) and beat the 2,560- and 1,556-number vectors, which need alpha in the
+  thousands. On the self-reports every Lunaria variant is worse than SurveyBot3000 (R20).
 
 ### R17–R20: frozen SurveyBot3000 + ridge head, 2026-12-10
 

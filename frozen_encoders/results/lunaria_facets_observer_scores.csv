@@ -1,0 +1,2 @@
+name,target,alpha_H,val_H,val_r_H,val_r2_H,val_baseline_H,alpha_X,val_X,val_r_X,val_r2_X,val_baseline_X,alpha_A,val_A,val_r_A,val_r2_A,val_baseline_A,alpha_C,val_C,val_r_C,val_r2_C,val_baseline_C,val_mean,val_r_mean,val_r2_mean,val_baseline_mean
+lunaria_facets,observer,31.6228,0.1452,0.5948,0.2341,0.1963,10.0,0.1464,0.711,0.4804,0.282,3.1623,0.1475,0.5898,0.3258,0.2216,100.0,0.1371,0.5446,0.2719,0.1902,0.1441,0.6101,0.328,0.2225
