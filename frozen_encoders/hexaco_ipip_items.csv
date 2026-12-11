@@ -1,0 +1,241 @@
+domain,facet,facet_code,keyed,item
+H,Sincerity,H:Sinc,1,I don't pretend to be more than I am.
+H,Sincerity,H:Sinc,-1,I use flattery to get ahead.
+H,Sincerity,H:Sinc,-1,I tell other people what they want to hear so that they will do what I want them to do.
+H,Sincerity,H:Sinc,-1,I put on a show to impress people.
+H,Sincerity,H:Sinc,-1,I switch my loyalties when I feel like it.
+H,Sincerity,H:Sinc,-1,I play a role in order to impress people.
+H,Sincerity,H:Sinc,-1,I pretend to be concerned for others.
+H,Sincerity,H:Sinc,-1,I act like different people in different situations.
+H,Sincerity,H:Sinc,-1,I find it necessary to please the people who have power.
+H,Sincerity,H:Sinc,-1,I let people push me around to help them feel important.
+H,Fairness,H:Fair,1,I would never take things that aren't mine.
+H,Fairness,H:Fair,1,I would never cheat on my taxes.
+H,Fairness,H:Fair,1,I return extra change when a cashier makes a mistake.
+H,Fairness,H:Fair,1,I would feel very badly for a long time if I were to steal from someone.
+H,Fairness,H:Fair,1,I try to follow the rules.
+H,Fairness,H:Fair,-1,I admire a really clever scam.
+H,Fairness,H:Fair,-1,I cheat to get ahead.
+H,Fairness,H:Fair,-1,I steal things.
+H,Fairness,H:Fair,-1,I cheat on people who have trusted me.
+H,Fairness,H:Fair,-1,I would not regret my behavior if I were to take advantage of someone impulsively.
+H,Greed Avoidance,H:Gree,1,I would not enjoy being a famous celebrity.
+H,Greed Avoidance,H:Gree,1,I don't strive for elegance in my appearance.
+H,Greed Avoidance,H:Gree,-1,I love luxury.
+H,Greed Avoidance,H:Gree,-1,I have a strong need for power.
+H,Greed Avoidance,H:Gree,-1,I seek status.
+H,Greed Avoidance,H:Gree,-1,I am mainly interested in money.
+H,Greed Avoidance,H:Gree,-1,I wish to stay young forever.
+H,Greed Avoidance,H:Gree,-1,I try to impress others.
+H,Greed Avoidance,H:Gree,-1,I prefer to eat at expensive restaurants.
+H,Greed Avoidance,H:Gree,-1,I am out for my own personal gain.
+H,Modesty,H:Mode,1,I don't think that I'm better than other people.
+H,Modesty,H:Mode,1,I see myself as an average person.
+H,Modesty,H:Mode,1,I am just an ordinary person.
+H,Modesty,H:Mode,1,I consider myself an average person.
+H,Modesty,H:Mode,-1,I would like to have more power than other people.
+H,Modesty,H:Mode,-1,I believe that I am better than others.
+H,Modesty,H:Mode,-1,I like to attract attention.
+H,Modesty,H:Mode,-1,I am more capable than most others.
+H,Modesty,H:Mode,-1,I am likely to show off if I get the chance.
+H,Modesty,H:Mode,-1,I boast about my virtues.
+E,Fearfulness,E:Fear,1,I am a physical coward.
+E,Fearfulness,E:Fear,1,I begin to panic when there is danger.
+E,Fearfulness,E:Fear,1,I would fear walking in a high-crime part of a city.
+E,Fearfulness,E:Fear,1,I tremble in dangerous situations.
+E,Fearfulness,E:Fear,1,I would never go riding down a stretch of rapids in a canoe.
+E,Fearfulness,E:Fear,-1,I like to do frightening things.
+E,Fearfulness,E:Fear,-1,I face danger confidently.
+E,Fearfulness,E:Fear,-1,I love dangerous situations.
+E,Fearfulness,E:Fear,-1,I would be good at rescuing people from a burning building.
+E,Fearfulness,E:Fear,-1,I am willing to take risks.
+E,Anxiety,E:Anxi,1,I often worry about things that turn out to be unimportant.
+E,Anxiety,E:Anxi,1,I worry about things.
+E,Anxiety,E:Anxi,1,I get stressed out easily.
+E,Anxiety,E:Anxi,1,I get upset by unpleasant thoughts that come into my mind.
+E,Anxiety,E:Anxi,1,I panic easily.
+E,Anxiety,E:Anxi,-1,I rarely worry.
+E,Anxiety,E:Anxi,-1,I rarely feel depressed.
+E,Anxiety,E:Anxi,-1,I am not easily disturbed by events.
+E,Anxiety,E:Anxi,-1,I remain calm under pressure.
+E,Anxiety,E:Anxi,-1,I don't worry about things that have already happened.
+E,Dependence,E:Depe,1,I need reassurance.
+E,Dependence,E:Depe,1,I let myself be influenced by others.
+E,Dependence,E:Depe,1,I need the approval of others.
+E,Dependence,E:Depe,1,I need protection.
+E,Dependence,E:Depe,1,I often need help.
+E,Dependence,E:Depe,1,I show my sadness.
+E,Dependence,E:Depe,1,I suspect that my facial expressions give me away when I feel sad.
+E,Dependence,E:Depe,1,I seek support.
+E,Dependence,E:Depe,1,I can't do without the company of others.
+E,Dependence,E:Depe,1,I want to be liked.
+E,Sentimentality,E:Sent,1,I feel others' emotions.
+E,Sentimentality,E:Sent,1,I immediately feel sad when hearing of an unhappy event.
+E,Sentimentality,E:Sent,1,I cry during movies.
+E,Sentimentality,E:Sent,1,I am sensitive to the needs of others.
+E,Sentimentality,E:Sent,1,I am deeply moved by others' misfortunes.
+E,Sentimentality,E:Sent,-1,I rarely cry during sad movies.
+E,Sentimentality,E:Sent,-1,I seldom feel weepy while reading the sad part of a story.
+E,Sentimentality,E:Sent,-1,I am seldom bothered by the apparent suffering of strangers.
+E,Sentimentality,E:Sent,-1,I don't understand people who get emotional.
+E,Sentimentality,E:Sent,-1,I seldom get emotional.
+X,Expressiveness,X:Expr,1,I talk a lot.
+X,Expressiveness,X:Expr,1,I am never at a loss for words.
+X,Expressiveness,X:Expr,1,I am the life of the party.
+X,Expressiveness,X:Expr,1,I tell people about it when I'm irritated.
+X,Expressiveness,X:Expr,1,"I have an intense, boisterous laugh."
+X,Expressiveness,X:Expr,-1,I don't talk a lot.
+X,Expressiveness,X:Expr,-1,I don't like to draw attention to myself.
+X,Expressiveness,X:Expr,-1,I say little.
+X,Expressiveness,X:Expr,-1,I bottle up my feelings.
+X,Expressiveness,X:Expr,-1,I speak softly.
+X,Social Boldness,X:SocB,1,I am good at making impromptu speeches.
+X,Social Boldness,X:SocB,1,I don't mind being the center of attention.
+X,Social Boldness,X:SocB,1,I feel comfortable around people.
+X,Social Boldness,X:SocB,1,I have leadership abilities.
+X,Social Boldness,X:SocB,1,I have a strong personality.
+X,Social Boldness,X:SocB,-1,I would be afraid to give a speech in public.
+X,Social Boldness,X:SocB,-1,I keep in the background.
+X,Social Boldness,X:SocB,-1,I find it difficult to approach others.
+X,Social Boldness,X:SocB,-1,I hate being the center of attention.
+X,Social Boldness,X:SocB,-1,I have little to say.
+X,Sociability,X:Soci,1,I usually like to spend my free time with people.
+X,Sociability,X:Soci,1,I talk to a lot of different people at parties.
+X,Sociability,X:Soci,1,I love to chat.
+X,Sociability,X:Soci,1,I make friends easily.
+X,Sociability,X:Soci,1,I enjoy being part of a group.
+X,Sociability,X:Soci,-1,I seem to derive less enjoyment from interacting with people than others do.
+X,Sociability,X:Soci,-1,I rarely enjoy being with people.
+X,Sociability,X:Soci,-1,I would not enjoy a job that involves a lot of social interaction.
+X,Sociability,X:Soci,-1,I am hard to get to know.
+X,Sociability,X:Soci,-1,I keep others at a distance.
+X,Liveliness,X:Live,1,I maintain high energy throughout the day.
+X,Liveliness,X:Live,1,I have great stamina.
+X,Liveliness,X:Live,1,I am usually active and full of energy.
+X,Liveliness,X:Live,1,I smile a lot.
+X,Liveliness,X:Live,1,I feel healthy and vibrant most of the time.
+X,Liveliness,X:Live,1,I laugh a lot.
+X,Liveliness,X:Live,1,I feel that I have a lot of inner strength.
+X,Liveliness,X:Live,1,I have a lot of fun.
+X,Liveliness,X:Live,-1,I tire out quickly.
+X,Liveliness,X:Live,-1,I often feel blue.
+A,Forgiveness,A:Forg,1,I love my enemies.
+A,Forgiveness,A:Forg,1,I try to forgive and forget.
+A,Forgiveness,A:Forg,1,I am inclined to forgive others.
+A,Forgiveness,A:Forg,1,I am nice to people I should be angry at.
+A,Forgiveness,A:Forg,-1,I find it hard to forgive others.
+A,Forgiveness,A:Forg,-1,I hold a grudge.
+A,Forgiveness,A:Forg,-1,I get back at people who insult me.
+A,Forgiveness,A:Forg,-1,I get even with others.
+A,Forgiveness,A:Forg,-1,I distrust people.
+A,Forgiveness,A:Forg,-1,I feel that most people can't be trusted.
+A,Gentleness,A:Gent,1,I rarely complain.
+A,Gentleness,A:Gent,1,I take things as they come.
+A,Gentleness,A:Gent,1,I accept people as they are.
+A,Gentleness,A:Gent,1,I have a good word for everyone.
+A,Gentleness,A:Gent,-1,I become frustrated and angry with people when they don't live up to my expectations.
+A,Gentleness,A:Gent,-1,I am quick to judge others.
+A,Gentleness,A:Gent,-1,I find fault with everything.
+A,Gentleness,A:Gent,-1,I speak ill of others.
+A,Gentleness,A:Gent,-1,I have a sharp tongue.
+A,Gentleness,A:Gent,-1,I criticize others' shortcomings.
+A,Flexibility,A:Flex,1,I adjust easily.
+A,Flexibility,A:Flex,1,I am good at taking advice.
+A,Flexibility,A:Flex,-1,"When interacting with a group of people, I am often bothered by at least one of them."
+A,Flexibility,A:Flex,-1,I react strongly to criticism.
+A,Flexibility,A:Flex,-1,I get upset if others change the way that I have arranged things.
+A,Flexibility,A:Flex,-1,I am hard to convince.
+A,Flexibility,A:Flex,-1,I am annoyed by others' mistakes.
+A,Flexibility,A:Flex,-1,I can't stand being contradicted.
+A,Flexibility,A:Flex,-1,I am hard to satisfy.
+A,Flexibility,A:Flex,-1,I am hard to reason with.
+A,Patience,A:Pati,1,I find that it takes a lot to make me feel angry at someone.
+A,Patience,A:Pati,1,I rarely feel angry with people.
+A,Patience,A:Pati,1,I am usually a patient person.
+A,Patience,A:Pati,1,I rarely get irritated.
+A,Patience,A:Pati,1,I seldom get mad.
+A,Patience,A:Pati,-1,I am easily annoyed.
+A,Patience,A:Pati,-1,I get angry easily.
+A,Patience,A:Pati,-1,I get irritated easily.
+A,Patience,A:Pati,-1,I lose my temper.
+A,Patience,A:Pati,-1,I get upset easily.
+C,Organization,C:Orga,1,I keep things tidy.
+C,Organization,C:Orga,1,I get chores done right away.
+C,Organization,C:Orga,1,I like order.
+C,Organization,C:Orga,1,I like to tidy up.
+C,Organization,C:Orga,1,"I want everything to be ""just right."""
+C,Organization,C:Orga,-1,I leave a mess in my room.
+C,Organization,C:Orga,-1,I leave my belongings around.
+C,Organization,C:Orga,-1,I don't finish the things that I start.
+C,Organization,C:Orga,-1,I often forget to put things back in their proper place.
+C,Organization,C:Orga,-1,I am not bothered by disorder.
+C,Diligence,C:Dili,1,I push myself very hard to succeed.
+C,Diligence,C:Dili,1,I get started quickly on doing a job.
+C,Diligence,C:Dili,1,I am exacting in my work.
+C,Diligence,C:Dili,1,I work hard.
+C,Diligence,C:Dili,1,I complete tasks successfully.
+C,Diligence,C:Dili,-1,I do just enough work to get by.
+C,Diligence,C:Dili,-1,I stop when work becomes too difficult.
+C,Diligence,C:Dili,-1,I do too little work.
+C,Diligence,C:Dili,-1,I hang around doing nothing.
+C,Diligence,C:Dili,-1,I quickly lose interest in the tasks I start.
+C,Perfectionism,C:Perf,1,I pay attention to details.
+C,Perfectionism,C:Perf,1,I continue until everything is perfect.
+C,Perfectionism,C:Perf,1,I have an eye for detail.
+C,Perfectionism,C:Perf,1,I want every detail taken care of.
+C,Perfectionism,C:Perf,1,I dislike imperfect work.
+C,Perfectionism,C:Perf,1,I want everything to add up perfectly.
+C,Perfectionism,C:Perf,1,I detect mistakes.
+C,Perfectionism,C:Perf,1,I demand quality.
+C,Perfectionism,C:Perf,-1,I pay too little attention to details.
+C,Perfectionism,C:Perf,-1,I prefer to just let things happen.
+C,Prudence,C:Prud,1,I avoid mistakes.
+C,Prudence,C:Prud,1,I make plans and stick to them.
+C,Prudence,C:Prud,1,I do things according to a plan.
+C,Prudence,C:Prud,-1,I jump into things without thinking.
+C,Prudence,C:Prud,-1,I do things without thinking of the consequences.
+C,Prudence,C:Prud,-1,I make rash decisions.
+C,Prudence,C:Prud,-1,I act impulsively when something is bothering me.
+C,Prudence,C:Prud,-1,I make careless mistakes.
+C,Prudence,C:Prud,-1,I don't know why I do some of the things I do.
+C,Prudence,C:Prud,-1,I make a fool of myself.
+O,Aesthetic Appreciation,O:AesA,1,I believe in the importance of art.
+O,Aesthetic Appreciation,O:AesA,1,I get deeply immersed in music.
+O,Aesthetic Appreciation,O:AesA,1,I see beauty in things that others might not notice.
+O,Aesthetic Appreciation,O:AesA,1,"I enjoy feeling ""close to the earth."""
+O,Aesthetic Appreciation,O:AesA,1,I have read the great literary classics.
+O,Aesthetic Appreciation,O:AesA,-1,I do not like art.
+O,Aesthetic Appreciation,O:AesA,-1,I seldom notice the emotional aspects of paintings and pictures.
+O,Aesthetic Appreciation,O:AesA,-1,I do not like poetry.
+O,Aesthetic Appreciation,O:AesA,-1,I do not like concerts.
+O,Aesthetic Appreciation,O:AesA,-1,I do not enjoy watching dance performances.
+O,Inquisitiveness,O:Inqu,1,I am interested in science.
+O,Inquisitiveness,O:Inqu,1,I would love to explore strange places.
+O,Inquisitiveness,O:Inqu,1,I enjoy intellectual games.
+O,Inquisitiveness,O:Inqu,1,I love to read challenging material.
+O,Inquisitiveness,O:Inqu,1,I find political discussions interesting.
+O,Inquisitiveness,O:Inqu,1,I have a rich vocabulary.
+O,Inquisitiveness,O:Inqu,-1,I don't know much about history.
+O,Inquisitiveness,O:Inqu,-1,I avoid difficult reading material.
+O,Inquisitiveness,O:Inqu,-1,I don't bother worrying about political and social problems.
+O,Inquisitiveness,O:Inqu,-1,I will not probe deeply into a subject.
+O,Creativity,O:Crea,1,I have a vivid imagination.
+O,Creativity,O:Crea,1,I come up with something new.
+O,Creativity,O:Crea,1,I carry the conversation to a higher level.
+O,Creativity,O:Crea,1,I am full of ideas.
+O,Creativity,O:Crea,1,I love to think up new ways of doing things.
+O,Creativity,O:Crea,1,I have excellent ideas.
+O,Creativity,O:Crea,-1,I do not have a good imagination.
+O,Creativity,O:Crea,-1,I have difficulty imagining things.
+O,Creativity,O:Crea,-1,I have trouble guessing how others will react.
+O,Creativity,O:Crea,-1,I seldom experience sudden intuitive insights.
+O,Unconventionality,O:Unco,1,I am considered to be kind of eccentric.
+O,Unconventionality,O:Unco,1,I know that my ideas sometimes surprise people.
+O,Unconventionality,O:Unco,1,I do things that others find strange.
+O,Unconventionality,O:Unco,1,I rebel against authority.
+O,Unconventionality,O:Unco,1,I swim against the current.
+O,Unconventionality,O:Unco,-1,I would hate to be considered odd or strange.
+O,Unconventionality,O:Unco,-1,"I enjoy being thought of as a normal ""mainstream"" person."
+O,Unconventionality,O:Unco,-1,I like to be viewed as proper and conventional.
+O,Unconventionality,O:Unco,-1,I like to be thought of as a normal kind of person.
+O,Unconventionality,O:Unco,-1,I try to avoid complex people.

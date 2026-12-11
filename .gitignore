@@ -10,6 +10,17 @@ AVI_Personality*
 *.keras
 *.h5
 
+# API keys: never in the repository. The Lunaria key lives outside it (~/.config/magnolia/api_key, see
+# frozen_encoders/lunaria_setup.py); these patterns only catch a copy that lands here by mistake.
+api_key
+api_key.txt
+*.key
+.env.*
+
+# Magnolia's own API client (from their API docs): not ours to publish. Each team member saves it locally as
+# frozen_encoders/magnolia_api.py (see CLAUDE.md).
+frozen_encoders/magnolia_api.py
+
 # Personal Claude Code settings
 .claude/settings.local.json
 

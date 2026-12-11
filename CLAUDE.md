@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-10
+**Last reviewed:** 2026-12-11
 
 ## Keep this file current
 
@@ -70,6 +70,19 @@ reconstruction, and the poster says so ("Personality BERT, adapted to regression
   answer, cut at 384 tokens) and `_sent` (average of the sentence vectors). all-mpnet-base-v2 is the control
   that shows what SurveyBot's survey training adds. New experiments get their own scripts; the replication
   script gets no more options.
+- **Lunaria (added 2026-12-10), `frozen_encoders/extract_lunaria.py`:** Magnolia Psychometrics' successor of
+  SurveyBot3000 (pilot, `lunaria/v0`). Hosted API only, no weights. Its `/embeddings` route (experimental, key
+  scope `vectors`) returns per text an item vector (11,625 numbers; predicted correlation of two items = dot
+  product), a construct vector (2,560) and named features (1,556). Each answer sentence goes to `/embeddings`
+  once (sentences over 500 characters, Lunaria's `max_chars`, are cut into pieces of whole words). Per answer,
+  averaged over its sentences: `lunaria_items` (240 predicted correlations with public-domain IPIP-HEXACO items,
+  Ashton, Lee & Goldberg, 2007; `frozen_encoders/hexaco_ipip_items.csv`, first person), `lunaria_facets` (24
+  facet sum-score correlations, computed locally), `lunaria_construct`, `lunaria_named`. Same `.npz` format, so
+  `probe.py` works unchanged. Report Lunaria's model and revision with the results.
+- **Lunaria API calls are limited (about 4,000 per key in the pilot).** One call per 48 new texts
+  (`max_new_items`): the whole data set takes about 450 calls. Answers are cached in `data/lunaria_cache/`, so
+  nothing is requested twice; each run has a call budget (`--max-calls`) and adds its calls to a log next to the
+  key (`lunaria_setup.py` explains it). Don't spend calls on tryouts: test code offline first.
 - **Training (follows Jain et al.):** full fine-tuning, Adam (our choice), learning rate 1e-5, batch size 32
   participants (gradient accumulation if memory is short), 20 epochs, keep the epoch with the lowest validation
   MSE, several seeds. Always compare with the **mean baseline** (predict the training mean): its validation MSE
@@ -110,6 +123,17 @@ The GitHub repository is **public**: anyone can read everything that is committe
 - Keep personal notes out of the repository (e.g. in an agent's private memory outside the project folder).
 - The data rules below apply on top of this.
 
+## API keys (non-negotiable)
+
+- API keys (Magnolia/Lunaria, Hugging Face, …) never go into the repository: not in code, notebooks, notebook
+  outputs, config files, logs or commit messages.
+- The Lunaria key lives outside the repository in `~/.config/magnolia/api_key` (or the environment variable
+  `MAGNOLIA_API_KEY`). Store it with `python frozen_encoders/lunaria_setup.py --set-key` in your own terminal
+  (hidden input); code gets a client with `from lunaria_setup import make_client`.
+- `--set-key` also installs a local pre-commit hook that refuses commits containing the key. Git does not share
+  hooks, so everyone who stores a key runs `--set-key` on their own clone.
+- Never paste a key into a chat with an AI agent. Agents never print, `cat` or copy the key file or variable.
+
 ## Data protection (non-negotiable)
 
 The dataset is covered by a signed user agreement (EULA). Breaking it has consequences for the group and for the
@@ -123,6 +147,9 @@ staff member who signed it.
   what the task needs rather than dumping whole files, and never copy data into committed files.
 - **Local compute:** no cloud GPUs (e.g. Colab) for training. The zero-shot LLM rating experiment runs locally
   via Ollama.
+- **Lunaria is the only step that sends data off the laptop:** `extract_lunaria.py` sends transcript sentences
+  to Magnolia's server (sentence texts only, each once, no ids or scores; `--dry-run` sends none). Magnolia's
+  API documentation says the server caches the items it has encoded.
 - **Notebook outputs and the poster** show aggregate numbers and plots only, never transcript excerpts.
   Check outputs before every commit.
 - **Data location:** code reads the data from `data/` in the repository root, e.g.
@@ -209,10 +236,10 @@ Keep this section in sync with the repository.
 | `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al., Hommel & Arslan (2025, SurveyBot3000) |
 | `poster/` | Poster drafts (`Poster_Personality_BERT.pptx`) |
 | `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--final`, `--epochs N`, `--frozen-layers N`, `--check`, `--target self` (predict the self-reports; files get `_self` in their name, no Zhang comparison); defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`; `replication_results_self*.csv` for `--target self`) |
-| `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `extract_sentence_encoder.py --model mpnet|surveybot` (frozen sentence transformer → `data/embeddings/<model>_full.npz` and `_sent.npz`; `--preset <folder>` for a local copy of the model; `--check`), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `results/` (`<name>_<target>_scores.csv`, aggregate only) |
+| `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `extract_sentence_encoder.py --model mpnet|surveybot` (frozen sentence transformer → `data/embeddings/<model>_full.npz` and `_sent.npz`; `--preset <folder>` for a local copy of the model; `--check`), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `results/` (`<name>_<target>_scores.csv`, aggregate only); Lunaria: `lunaria_setup.py` (`--set-key`: store the API key outside the repo + commit guard; no flag: connection test with Magnolia's public example items), `extract_lunaria.py` (sentences → `data/embeddings/lunaria_items.npz`, `_facets`, `_construct`, `_named`; `--dry-run` = 1 call, sends no text; `--check` = 8 participants, no feature files; `--max-calls N`; server answers cached in `data/lunaria_cache/`, so a stopped run continues), `magnolia_api.py` (Magnolia's client from their API docs, unchanged; **not in the repository**: git-ignored, each team member copies it once from Magnolia's `/docs` page, "Python and R"), `hexaco_ipip_items.csv` (240 IPIP-HEXACO reference items) |
 | `overview/` | `make_overview.py` → `runs_overview.pdf`: one page with the model diagram, one results row per run (what is trained, validation MSE) and small learning curves, for meetings and the poster. Reads only aggregate results; new runs are added to its `RUNS` list |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
-| `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs); `embeddings/` = answer vectors of the frozen encoders (`*.npz`, derived per-participant data; `*.npz` is git-ignored everywhere) |
+| `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs); `embeddings/` = answer vectors of the frozen encoders (`*.npz`, derived per-participant data; `*.npz` is git-ignored everywhere); `lunaria_cache/` = Lunaria's answers per sentence (holds sentence texts) |
 | `scripts/` | Transcription pipeline (Whisper → final CSV), explained in `scripts/README.md`. Mac/Apple Silicon only; only needed to re-create the data |
 
 ## Dependencies
@@ -224,6 +251,7 @@ Keep this section in sync with the repository.
 | Progress bars | **tqdm** (`tqdm.keras.TqdmCallback`): team rule that every training command shows a tqdm progress bar; Keras's own bar does not meet it |
 | Plots | **matplotlib** (`replication/report.py`, learning curves as PNG): pandas, NumPy and Keras cannot write image files (pandas' own `.plot` uses matplotlib too). Install with `pip install matplotlib`; the training script imports it at the start, so a missing install fails before training, not after |
 | Models from Hugging Face (SurveyBot3000) | **safetensors** (`pip install safetensors`): KerasHub needs it to read the weight files of Hugging Face models (`hf://…`) and loads them into NumPy, so no PyTorch. Not needed for the KerasHub presets (BERT, all-mpnet-base-v2). Also a Hugging Face login with access to the gated model |
+| Lunaria API (`frozen_encoders/*lunaria*`) | **requests**: Magnolia's own client (`magnolia_api.py`) uses it for the web requests; usually already installed with the other packages (`pip install requests` otherwise). Needs Python 3.10+ and a Lunaria API key |
 | Transcription pipeline (`scripts/`) | mlx-whisper, huggingface_hub, pandas, plus ffmpeg; see `scripts/requirements-transcription.txt` |
 
 ## Platform pitfalls
