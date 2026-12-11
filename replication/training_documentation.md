@@ -25,6 +25,8 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R36 | 2026-12-11 | **Final test:** frozen all-mpnet-base-v2, whole answer + ridge, **self-reports** (as R15) | `frozen_encoders/probe.py mpnet_full --target self --final` | – (no seeds, no epochs) | seconds | **test 0.461** (self; val 0.343; test baseline 0.478) | test 0.413 / 0.640 / 0.475 / 0.315 | done |
+| R35 | 2026-12-11 | **Final test:** frozen all-mpnet-base-v2, whole answer + ridge (as R13) | `frozen_encoders/probe.py mpnet_full --final` | – (no seeds, no epochs) | seconds | **test 0.180** (val 0.171; test baseline 0.232) | test 0.186 / 0.203 / 0.178 / 0.151 | done |
 | R34 | 2026-12-11 | **Final test:** frozen BERT, mean vector + ridge, **self-reports** (as R10) | `frozen_encoders/probe.py bert_base_mean --target self --final` | – (no seeds, no epochs) | seconds | **test 0.463** (self; val 0.331; test baseline 0.478) | test 0.438 / 0.646 / 0.446 / 0.324 | done |
 | R33 | 2026-12-11 | **Final test:** frozen SurveyBot3000, whole answer + ridge, **self-reports** (as R19) | `frozen_encoders/probe.py surveybot_full --target self --final` | – (no seeds, no epochs) | seconds | **test 0.438** (self; val 0.321; test baseline 0.478) | test 0.415 / 0.608 / 0.442 / 0.286 | done |
 | R32 | 2026-12-11 | **Final test:** frozen BERT, mean vector + ridge (as R08) | `frozen_encoders/probe.py bert_base_mean --final` | – (no seeds, no epochs) | seconds | **test 0.194** (val 0.171; test baseline 0.232) | test 0.188 / 0.219 / 0.199 / 0.170 | done |
@@ -58,7 +60,7 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R01–R03 | 2026-12-03 | Personality BERT (spec) | `--smoke`, full run | – | – | – | – | failed (memory, head offset, terminal closed) |
 
-## Conclusions so far (after R34, 2026-12-11)
+## Conclusions so far (after R36, 2026-12-11)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -130,6 +132,11 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
     worse on H and A. **Self-reports (R30, R33, R34):** Lunaria 0.438 (R² 0.09, r 0.30) and SurveyBot3000 0.438
     (R² 0.08, r 0.28) tie again, frozen BERT 0.463 (R² 0.02, r 0.18), baseline 0.478. The transcripts predict
     the observer ratings about three times better (R² 0.27) than the self-reports.
+15. **The survey training helps on the test set too (R31 vs R35).** SurveyBot3000 beats its own base model,
+    all-mpnet-base-v2, on both targets: observer 0.160 vs 0.180 (R² 0.27 vs 0.19), self-reports 0.438 vs 0.461
+    (R² 0.08 vs 0.03), and on all four observer traits. On the self-reports MPNet is no better than frozen BERT
+    (0.461 vs 0.463); on the observer ratings it is a little better (0.180 vs 0.194). So conclusion 12 holds on
+    data no model was chosen on.
 
 **Next steps**
 
@@ -140,8 +147,9 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
   weights per seed locally (git-ignored, never committed) would avoid that; this belongs on a separate branch.
 - Twist: the self-report runs are done (frozen R09–R10, top layer R11, full fine-tuning R12). Still open: the
   two-head model (observer + self).
-- Final test runs are done (R29–R34): `lunaria_items`, `surveybot_full` and `bert_base_mean`, each for the
-  observer ratings and the self-reports. Each has seen the test set once; report all six, not only the best.
+- Final test runs are done (R29–R36): `lunaria_items`, `surveybot_full`, `mpnet_full` and `bert_base_mean`, each
+  for the observer ratings and the self-reports. Each has seen the test set once; report all eight, not only the
+  best.
 - **Decision (2026-12-11): no fine-tuned model gets a final run.** On the validation set fine-tuning adds
   nothing over frozen BERT (conclusion 8: all fine-tuned runs 0.173–0.176, frozen BERT + ridge 0.171), so the
   BERT test score is frozen BERT, mean vector + ridge (R32, test 0.194). A final run of R06
@@ -150,7 +158,8 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
   after it was stopped within minutes, also before any test score. Full fine-tuning (R04, the spec) and R06 are
   reported with validation scores only.
 - Self-report test runs: the same version per encoder as for the observer ratings (`surveybot_full`,
-  `bert_base_mean`, `lunaria_items`), so each encoder is one model for both targets.
+  `mpnet_full`, `bert_base_mean`, `lunaria_items`), so each encoder is one model for both targets. MPNet is
+  scored as the control for SurveyBot3000 (same model without the survey training).
 - Report on the poster: Conscientiousness is the hardest observer trait for the fine-tuned models. Full
   fine-tuning (R04) barely beats the mean baseline (0.183), R05 does not (0.191); R06 and the frozen R08 do
   (0.175 and 0.165 vs 0.190).
@@ -205,14 +214,15 @@ Template:
 
 ## Runs
 
-### R29–R34: final test runs of the frozen models, 2026-12-11
+### R29–R36: final test runs of the frozen models, 2026-12-11
 
 - **What:** the test set (130 participants) scored once per model with `probe.py <name> --final`. The ridge heads
   are fitted on the training participants with the alpha chosen by cross-validation, as in R08, R17, R22 and R26;
   the validation scores in the final files equal those runs, so the models are the same.
 - **Commands:** `python frozen_encoders/probe.py lunaria_items --final` (R29), `lunaria_items --target self --final`
   (R30), `surveybot_full --final` (R31), `bert_base_mean --final` (R32), `surveybot_full --target self --final`
-  (R33), `bert_base_mean --target self --final` (R34).
+  (R33), `bert_base_mean --target self --final` (R34), `mpnet_full --final` (R35), `mpnet_full --target self --final`
+  (R36).
 - **Lunaria:** `lunaria-v0-2438e09`, revision `0abea8af3b3329578633ea39d73f53594245090e`.
 - **Results files:** `frozen_encoders/results/<name>_<target>_final_scores.csv`
 - **Test MSE (130 participants):**
@@ -221,11 +231,13 @@ Template:
   |---|---|---|---|---|---|---|---|
   | R29 | observer | Lunaria items + ridge | 0.175 | 0.188 | 0.164 | **0.120** | 0.162 |
   | R31 | observer | SurveyBot3000, whole answer + ridge | 0.172 | **0.167** | **0.158** | 0.142 | **0.160** |
+  | R35 | observer | all-mpnet-base-v2, whole answer + ridge | 0.186 | 0.203 | 0.178 | 0.151 | 0.180 |
   | R32 | observer | frozen BERT, mean vector + ridge | 0.188 | 0.219 | 0.199 | 0.170 | 0.194 |
   | Zhang et al. (2026), Table 5 | observer | Personality BERT | 0.117 | 0.292 | 0.090 | 0.250 | 0.187 |
   | Mean baseline (test) | observer | | 0.212 | 0.297 | 0.208 | 0.211 | 0.232 |
   | R30 | self | Lunaria items + ridge | 0.410 | 0.639 | **0.425** | **0.278** | **0.438** |
   | R33 | self | SurveyBot3000, whole answer + ridge | 0.415 | **0.608** | 0.442 | 0.286 | **0.438** |
+  | R36 | self | all-mpnet-base-v2, whole answer + ridge | 0.413 | 0.640 | 0.475 | 0.315 | 0.461 |
   | R34 | self | frozen BERT, mean vector + ridge | 0.438 | 0.646 | 0.446 | 0.324 | 0.463 |
   | Mean baseline (test) | self | | 0.425 | 0.703 | 0.449 | 0.337 | 0.478 |
 
@@ -237,6 +249,8 @@ Template:
   | R29 R² | 0.113 | 0.348 | 0.190 | 0.421 | 0.268 |
   | R31 r | 0.408 | 0.683 | 0.496 | 0.573 | 0.540 |
   | R31 R² | 0.126 | 0.420 | 0.221 | 0.309 | 0.269 |
+  | R35 r | 0.336 | 0.558 | 0.387 | 0.525 | 0.451 |
+  | R35 R² | 0.056 | 0.295 | 0.124 | 0.266 | 0.185 |
   | R32 r | 0.316 | 0.506 | 0.282 | 0.445 | 0.387 |
   | R32 R² | 0.046 | 0.240 | 0.021 | 0.174 | 0.120 |
   | R30 r (self) | 0.202 | 0.324 | 0.230 | 0.427 | 0.296 |
@@ -245,6 +259,8 @@ Template:
   | R33 R² (self) | 0.020 | 0.134 | 0.012 | 0.145 | 0.078 |
   | R34 r (self) | 0.066 | 0.338 | 0.097 | 0.214 | 0.179 |
   | R34 R² (self) | −0.035 | 0.081 | 0.004 | 0.032 | 0.021 |
+  | R36 r (self) | 0.160 | 0.317 | −0.027 | 0.276 | 0.181 |
+  | R36 R² (self) | 0.022 | 0.089 | −0.062 | 0.057 | 0.027 |
 
 - **Notes / what we learned:** see conclusion 14. All test scores are worse than the validation scores (e.g.
   Lunaria 0.162 vs 0.139), as expected after model selection on the validation set; the test baseline is also a
