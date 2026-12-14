@@ -1,0 +1,17 @@
+{
+  "name": "poster-generator",
+  "private": true,
+  "description": "Builds ../Poster_V5_Centred.pptx from aggregate results (see README.md)",
+  "scripts": {
+    "build": "node build_poster.js"
+  },
+  "dependencies": {
+    "jszip": "3.10.2",
+    "pptxgenjs": "4.0.1",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "5.7.0",
+    "sharp": "0.35.6"
+  }
+}

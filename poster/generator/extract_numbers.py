@@ -1,0 +1,61 @@
+"""Collect the aggregate numbers the poster needs into poster_numbers.json (no participant data).
+
+Reads only aggregate results files of the repository:
+- replication/results/<run>_history.csv and <run>_scores.csv for the learning curve (step 1) and the validation MSE of
+  the fine-tuning runs (step 2): R04 (all 12 encoder layers trained), R37 (lower 8 frozen, 20 epochs), R06 (only the
+  top layer trained); run names and dates as in replication/training_documentation.md
+- frozen_encoders/results/<model>_<target>_final_scores.csv for the test results (frozen BERT-base with mean pooling,
+  all-mpnet-base-v2, SurveyBot3000; observer ratings and self-reports)
+- frozen_encoders/results/bert_base_mean_observer_scores.csv for the validation MSE of frozen BERT-base (step 2)
+
+usage (from the repository root): python poster/generator/extract_numbers.py
+"""
+import json
+from pathlib import Path
+
+import pandas as pd
+
+REPO = Path(__file__).resolve().parents[2]
+RESULTS_REPLICATION = REPO / "replication" / "results"
+RESULTS_FROZEN = REPO / "frozen_encoders" / "results"
+OUT = Path(__file__).resolve().parent / "poster_numbers.json"
+
+# Fine-tuning runs: label in training_documentation.md -> start time of the run (prefix of its results files)
+RUNS = {"R04": "2026-12-03_1256", "R37": "2026-12-13_1810", "R06": "2026-12-08_1343"}
+# Frozen encoders shown on the poster (file name prefixes in frozen_encoders/results)
+MODELS = ["bert_base_mean", "mpnet_full", "surveybot_full"]
+
+
+def run_numbers(run):
+    """Mean training and validation MSE per epoch (over seeds and the 4 traits) and the best validation MSE per seed."""
+    history = pd.read_csv(RESULTS_REPLICATION / f"{run}_history.csv")
+    scores = pd.read_csv(RESULTS_REPLICATION / f"{run}_scores.csv")
+    history = history[history["seed"].isin(scores["seed"])]  # only seeds that finished
+    # The loss columns are summed over the 4 trait heads, so divide by 4 to get the mean MSE per trait.
+    by_epoch = history.groupby("epoch")[["loss", "val_loss"]].mean() / 4
+    return {
+        "train": by_epoch["loss"].round(4).tolist(),
+        "val": by_epoch["val_loss"].round(4).tolist(),
+        "seeds": int(scores["seed"].nunique()),
+        "val_best_mean": round(float(scores["val_mean"].mean()), 4),
+        "val_best_seeds": scores["val_mean"].round(4).tolist(),
+    }
+
+
+def test_numbers(model, target):
+    """All test and validation columns (MSE, r, R², baselines) of one final frozen-encoder run."""
+    row = pd.read_csv(RESULTS_FROZEN / f"{model}_{target}_final_scores.csv").iloc[0]
+    return {column: float(row[column]) for column in row.index if column.startswith(("test_", "val_"))}
+
+
+def main():
+    curves = {label: run_numbers(run) for label, run in RUNS.items()}
+    results = {f"{model}_{target}": test_numbers(model, target) for model in MODELS for target in ["observer", "self"]}
+    frozen_bert = pd.read_csv(RESULTS_FROZEN / "bert_base_mean_observer_scores.csv").iloc[0]
+    numbers = {"curves": curves, "results": results, "val_frozen_bert_mean": float(frozen_bert["val_mean"])}
+    OUT.write_text(json.dumps(numbers, indent=1))
+    print("wrote", OUT)
+
+
+if __name__ == "__main__":
+    main()

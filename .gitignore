@@ -258,3 +258,6 @@ __marimo__/
 
 # Embedding vectors are derived per-participant data (EULA): never commit them, wherever they are saved
 *.npz
+
+# Node.js packages of the poster generator (poster/generator: npm install)
+node_modules/
