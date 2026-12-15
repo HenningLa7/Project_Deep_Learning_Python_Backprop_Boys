@@ -1,6 +1,6 @@
 # Poster generator
 
-Builds `../Poster_V5_Centred.pptx` (120 × 70 cm, one slide) from aggregate results only: no participant data.
+Builds `../Poster_final.pptx` (120 × 70 cm, one slide) from aggregate results only: no participant data.
 
 | File | Content |
 |---|---|
@@ -18,7 +18,7 @@ Needs Node.js (18 or newer) and the Aptos font (comes with Microsoft Office).
 ```bash
 cd poster/generator
 npm install                 # once: installs the packages into poster/generator/node_modules (git-ignored)
-node build_poster.js        # writes ../Poster_V5_Centred.pptx
+node build_poster.js        # writes ../Poster_final.pptx
 ```
 
 After new results: `python poster/generator/extract_numbers.py` (from the repository root) updates

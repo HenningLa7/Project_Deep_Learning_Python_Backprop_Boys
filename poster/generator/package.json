@@ -1,7 +1,7 @@
 {
   "name": "poster-generator",
   "private": true,
-  "description": "Builds ../Poster_V5_Centred.pptx from aggregate results (see README.md)",
+  "description": "Builds ../Poster_final.pptx from aggregate results (see README.md)",
   "scripts": {
     "build": "node build_poster.js"
   },

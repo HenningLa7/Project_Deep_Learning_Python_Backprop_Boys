@@ -2,7 +2,7 @@
 //
 // Layout, left to right:
 //   column 1  short summary, theoretical and practical background, the dataset (video -> Whisper -> transcripts -> X | y)
-//   middle    REPLICATION AND OUR TWIST in three stacked steps:
+//   middle    REPLICATION AND OUR TWIST in three stacked steps, each on a white card:
 //               1 fine-tuning overfits (learning curve of the full fine-tuning run)
 //               2 freezing BERT works as well (validation MSE with 12, 4, 1 or 0 trained encoder layers)
 //               3 final pipeline (one applicant: 4 answers -> frozen encoder -> mean pooling -> 4 ridge regression
@@ -12,7 +12,7 @@
 // Thick black arrows give the reading order: data -> 1 -> 2 -> 3 -> results.
 //
 // Inputs (all in this folder): poster_numbers.json (written by extract_numbers.py), aptos_widths.json (glyph widths of
-// the Aptos font, used to size labels), uva_logo.png. Output: ../Poster_V5_Centred.pptx.
+// the Aptos font, used to size labels), uva_logo.png. Output: ../Poster_final.pptx.
 // usage: npm install   (once)
 //        node build_poster.js [out.pptx]
 // Text boxes meant to be filled in or rewritten are named "TEXT: ..." (PowerPoint: Home > Arrange > Selection Pane).
@@ -26,7 +26,7 @@ const sharp = require("sharp");
 
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, "poster_numbers.json"), "utf8"));
 const AP = JSON.parse(fs.readFileSync(path.join(__dirname, "aptos_widths.json"), "utf8"));
-const OUT = process.argv[2] || path.join(__dirname, "..", "Poster_V5_Centred.pptx");
+const OUT = process.argv[2] || path.join(__dirname, "..", "Poster_final.pptx");
 const LOGO = path.join(__dirname, "uva_logo.png");
 
 // ---------------------------------------------------------------------------------------------
@@ -45,7 +45,9 @@ const C1 = { x: 2.8 * CM, w: 28.2 * CM };                              // left c
 const R = { x: XR - 14.0, w: 14.0 };                               // results column
 const DIVS = [31.7 * CM, R.x - 0.28];                               // middle of the two gutters
 const M = { x: DIVS[0] + 0.28, w: DIVS[1] - 0.28 - (DIVS[0] + 0.28) }; // middle column
-const TOP = 8.3 * CM, BOTTOM = 64.9 * CM, HEAD_H = 2.1 * CM, GAP = 0.45, PAD = 0.32;
+// The two thick black rules frame the boxes; both are RULE_GAP away from them (the boxes run from TOP to BOTTOM).
+const TOP_RULE = 5.9 * CM, BOTTOM_RULE = 66.8 * CM, RULE_GAP = 1.2 * CM;
+const TOP = TOP_RULE + RULE_GAP, BOTTOM = BOTTOM_RULE - RULE_GAP, HEAD_H = 2.1 * CM, GAP = 0.45, PAD = 0.32;
 
 function mix(hex, other, f) {
   const a = parseInt(hex, 16), b = parseInt(other, 16);
@@ -148,20 +150,28 @@ function keySquares(items, x, y, size = TS.small, bold = false) {
 // ---------------------------------------------------------------------------------------------
 // Title and footer
 // ---------------------------------------------------------------------------------------------
+// Two title lines: the question (the hook) large and red, the topic below it smaller and near black. If a line is too
+// wide for the space next to the logo, or the two lines do not fit above the top rule, both sizes shrink in steps of 2 pt.
+const TITLE = ["DO MACHINES SEE WHAT EXPERTS SEE?", "PREDICTING HEXACO PERSONALITY TRAITS FROM ASYNCHRONOUS JOB INTERVIEW ANSWERS"];
+const TITLE_SIZES = [64, 48], TITLE_TOP = 0.3;
 function titleArea() {
-  const title = "PREDICTING PERSONALITY FROM JOB INTERVIEW ANSWERS: DO MACHINES SEE WHAT EXPERTS SEE?";
   const lh = 1.45, lw = lh * 548 / 116, lx = XR - lw;
-  let size = TS.title;
-  while (textW(title, size, true) > lx - X0 - 0.5) size -= 2;
-  T(title, X0, 0.5, lx - X0 - 0.2, 1.0, { fontSize: size, bold: true, color: RED, objectName: "Title" });
-  emptyText("Group members (36 pt, bold)", X0, 1.62, 30, 0.7, TS.names);
-  if (LOGO) S.addImage({ path: LOGO, x: lx, y: 0.6, w: lw, h: lh, altText: "University of Amsterdam logo", objectName: "UvA logo" });
-  hline(X0, XR, 7.1 * CM, INK, 4.5);
-  return size;
+  const lineH = size => size / 72 * 1.08;          // capitals only: no descenders, so the lines can sit close
+  let [s1, s2] = TITLE_SIZES;
+  const tooBig = () => textW(TITLE[0], s1, true) > lx - X0 - 0.5 || textW(TITLE[1], s2, true) > lx - X0 - 0.5 ||
+    TITLE_TOP + lineH(s1) + lineH(s2) > TOP_RULE - 0.25;
+  while (s2 > 30 && tooBig()) { s1 -= 2; s2 -= 2; }
+  const h1 = lineH(s1), h2 = lineH(s2);
+  T(TITLE[0], X0, TITLE_TOP, lx - X0 - 0.2, h1, { fontSize: s1, bold: true, color: RED, objectName: "Title question" });
+  T(TITLE[1], X0, TITLE_TOP + h1, lx - X0 - 0.2, h2, { fontSize: s2, bold: true, color: INK, objectName: "Title" });
+  console.log(`title: rule ${(TOP_RULE - TITLE_TOP - h1 - h2).toFixed(2)} in below the title`);
+  if (LOGO) S.addImage({ path: LOGO, x: lx, y: TITLE_TOP + (h1 + h2) / 2 - lh / 2, w: lw, h: lh, altText: "University of Amsterdam logo", objectName: "UvA logo" });
+  hline(X0, XR, TOP_RULE, INK, 4.5);
+  return `${s1} / ${s2}`;
 }
 function footer() {
-  hline(X0, XR, 66.8 * CM, INK, 4.5);
-  const fy = 67.4 * CM, o = { fontSize: TS.body, bold: true };
+  hline(X0, XR, BOTTOM_RULE, INK, 4.5);
+  const fy = BOTTOM_RULE + 0.6 * CM, o = { fontSize: TS.body, bold: true };
   T("Master Program Behavioural Data Science", X0, fy, 14, 0.55, o);
   T("Course Deep Learning in Python (Raoul Grasman, Hannes Rosenbusch)", W / 2 - 10, fy, 20, 0.55, Object.assign({ align: "center" }, o));
   T([{ text: "18" }, { text: "th", options: { superscript: true } }, { text: " of December 2026" }], XR - 10, fy, 10, 0.55, Object.assign({ align: "right" }, o));
@@ -175,17 +185,73 @@ let DATA_OUT = null;     // where the data arrow leaves the dataset figure (set 
 // ---------------------------------------------------------------------------------------------
 // Column 1: summary, background, dataset
 // ---------------------------------------------------------------------------------------------
-const SUMMARY = "We replicated and extended a transformer model that predicts HEXACO personality traits from the transcribed " +
-  "answers of 646 job applicants in asynchronous video interviews, trained on either observer ratings or self-reports.";
+const SUMMARY = "We predicted four HEXACO traits from the interview transcripts of 646 job applicants. A frozen encoder pretrained " +
+  "on personality items beat the published Personality BERT on observer ratings, but barely predicted self-reports.";
 const BACKGROUND = [
-  [["In asynchronous video interviews (AVIs),", true], [" candidates record answers to predefined questions remotely. AVIs are increasingly used in recruitment because they are standardized and scalable (Suen et al., 2019).", false]],
+  [["In asynchronous video interviews (AVIs),", true], [" candidates record answers to predefined questions remotely. AVIs are popular in recruitment because they are standardized and scalable (Suen et al., 2019).", false]],
   [["Employers often use ", false], ["AVIs to assess personality", true], [", a key predictor of job and culture fit (Hickman et al., 2022).", false]],
   [["The ", false], ["HEXACO model", true], [" (Ashton & Lee, 2007) is a widely used model in work settings. It includes six dimensions: Honesty-Humility, Emotionality, Extraversion, Agreeableness, Conscientiousness and Openness.", false]],
-  [["In a recent study, Zhang et al. (2026) trained several ", false], ["neural network models to predict personality", true], [" scores from AVI answers.", false]],
+  [["In a recent study, Zhang et al. (2026) trained several ", false], ["neural network models to predict HEXACO personality", true], [" scores from AVI answers.", false]],
   [["Text-only models", true], [", trained on transcripts of the spoken answers, already performed about as well as models that also used audio or video (Zhang et al., 2026).", false]],
 ];
+// Bulleted paragraphs, 24 pt, as in the background box: each paragraph is a list of [text, bold] pieces.
+const PARA_AFTER = 15, CONC_PARA_AFTER = 24;   // space after a bullet (pt): background, conclusions
+function bulletRuns(paras, paraAfter = PARA_AFTER) {
+  const runs = [];
+  paras.forEach((para, i) => para.forEach(([t, bold], j) => {
+    const o = { bold, fontSize: TS.body };
+    if (j === 0) Object.assign(o, { bullet: { indent: 22 }, paraSpaceAfter: paraAfter });
+    if (j === para.length - 1 && i < paras.length - 1) o.breakLine = true;
+    runs.push({ text: t, options: o });
+  }));
+  return runs;
+}
+// Lines a 24 pt paragraph takes in a given width (8 % slack for word breaks).
+const paraLines = (pieces, width) => Math.ceil(pieces.reduce((a, [t, b]) => a + textW(t, TS.body, b === true), 0) * 1.08 / width);
+const LINE24 = 24 / 72 * 1.2;      // line height of 24 pt text in inches
+
+// "Why it matters" block under the background bullets: one red-outlined box; inside it on the left a small red circle
+// with a white light bulb, to its right two paragraphs (why, and for whom).
+// Pieces are [text, style]: true = bold, "u" = underlined, false = plain.
+const WHY = [
+  [["Why it matters", "u"], [": Automatically predicting personality from AVIs could make candidate screening ", false],
+   ["faster, cheaper and more standardized", true], [".", false]],
+  [["For whom it matters", "u"], [": ", false], ["recruiters", true], [" (efficient screening); ", false],
+   ["applicants", true], [" (consistent assessment); ", false],
+   ["researchers", true], [" (understanding what text reveals about personality).", false]],
+];
+// The same design is used for the outlook box under the conclusions (iconBox below).
+const WHY_DOT = 0.72, WHY_MARGIN = 0.14, WHY_INDENT = 0.22;   // circle diameter; inner margin; circle to text (inches)
+const iconBoxTextW = w => w - 2 * WHY_MARGIN - WHY_DOT - WHY_INDENT;
+const iconBoxH = (paras, w) => paras.reduce((a, p) => a + paraLines(p, iconBoxTextW(w)) * LINE24, 0) +
+  0.12 * (paras.length - 1) + 2 * WHY_MARGIN + 0.1;
+// A red-outlined box of width w: a small red circle with a white icon on the left, the paragraphs to its right.
+async function iconBox(paras, iconName, x, y, w, name) {
+  const h = iconBoxH(paras, w), tx = x + WHY_MARGIN + WHY_DOT + WHY_INDENT;
+  rect(x, y, w, h, { line: { color: RED, width: 2.25 }, objectName: name + " box" });
+  const dx = x + WHY_MARGIN, dy = y + h / 2 - WHY_DOT / 2, isz = WHY_DOT * 0.55;
+  oval(dx, dy, WHY_DOT, { fill: { color: RED }, line: { color: RED, width: 1 }, objectName: name + " icon circle" });
+  await icon(iconName, WHITE, dx + (WHY_DOT - isz) / 2, dy + (WHY_DOT - isz) / 2, isz);
+  const runs = [];
+  paras.forEach((para, i) => para.forEach(([t, style], j) => {
+    const o = { bold: style === true };
+    if (style === "u") o.underline = { style: "sng" };
+    if (j === 0 && i < paras.length - 1) o.paraSpaceAfter = 9;     // paragraph settings go on the first piece
+    if (j === para.length - 1 && i < paras.length - 1) o.breakLine = true;
+    runs.push({ text: t, options: o });
+  }));
+  // the text sits in its own box, indented past the icon
+  S.addText(runs, { x: tx, y: y + WHY_MARGIN, w: iconBoxTextW(w), h: h - 2 * WHY_MARGIN, fontFace: FONT, fontSize: TS.body, color: INK,
+    align: "left", valign: "middle", margin: 0, isTextBox: true, objectName: "TEXT: " + name });
+  return h;
+}
+const whyBox = b => ({ x: b.x - 0.08, w: b.w + 0.16 });
+const whyH = b => iconBoxH(WHY, whyBox(b).w);
+const whyBlock = (b, y) => iconBox(WHY, "FaLightbulb", whyBox(b).x, y, whyBox(b).w, "Why it matters");
+
 // Heights in inches; the dataset box takes what is left of the column.
-const COL1 = { summaryH: 2.6, textH: 7.0, whyH: 1.55, whyGap: 0.3, paraAfter: 15 };
+// textH: the five bullets (16 lines of 24 pt); whyGap: bullets to the why box; whyBelow: why box to the panel's bottom
+const COL1 = { summaryH: 2.6, textH: 6.35, whyGap: 0.4, whyBelow: 0.5 };
 
 async function column1() {
   const x = C1.x, w = C1.w;
@@ -193,27 +259,16 @@ async function column1() {
     { shape: pres.shapes.RECTANGLE, x, y: TOP, w, h: COL1.summaryH, fill: { color: RED }, line: { color: RED, width: 3 },
       fontFace: FONT, color: WHITE, align: "center", valign: "middle", margin: 10, objectName: "TEXT: Short summary" });
   let y = TOP + COL1.summaryH + GAP;
-  const background = () => {
-    const bgH = HEAD_H + 0.04 + 0.28 + COL1.textH + COL1.whyGap + COL1.whyH + 0.35;
+  const background = async () => {
+    const inner = { x: x + PAD, w: w - 2 * PAD };            // the inner area section() will return
+    const bgH = HEAD_H + 0.04 + 0.28 + COL1.textH + COL1.whyGap + whyH(inner) + COL1.whyBelow;
     const b = section("THEORETICAL AND PRACTICAL BACKGROUND", x, y, w, bgH);
-    const runs = [];
-    BACKGROUND.forEach((para, i) => para.forEach(([t, bold], j) => {
-      const o = { bold, fontSize: TS.body };
-      if (j === 0) Object.assign(o, { bullet: { indent: 22 }, paraSpaceAfter: COL1.paraAfter });
-      if (j === para.length - 1 && i < BACKGROUND.length - 1) o.breakLine = true;
-      runs.push({ text: t, options: o });
-    }));
-    S.addText(runs, { x: b.x, y: b.y, w: b.w, h: COL1.textH, fontFace: FONT, fontSize: TS.body, color: INK, valign: "top", margin: 0,
+    S.addText(bulletRuns(BACKGROUND), { x: b.x, y: b.y, w: b.w, h: COL1.textH, fontFace: FONT, fontSize: TS.body, color: INK, valign: "top", margin: 0,
       objectName: "TEXT: Background" });
-    S.addText([{ text: "Why it matters", options: { underline: { style: "sng" } } },
-               { text: ": Automatically predicting personality from AVIs could make candidate screening " },
-               { text: "faster, cheaper and more consistent", options: { bold: true } },
-               { text: ", since every applicant is assessed by the same standard." }],
-      { shape: pres.shapes.RECTANGLE, x: b.x - 0.08, y: b.y + COL1.textH + COL1.whyGap, w: b.w + 0.16, h: COL1.whyH, line: { color: RED, width: 2.25 },
-        fontFace: FONT, fontSize: TS.body, color: INK, align: "center", valign: "middle", margin: 6, objectName: "TEXT: Why it matters" });
+    await whyBlock(b, b.y + COL1.textH + COL1.whyGap);
     y += bgH + GAP;
   };
-  background();
+  await background();
   const d = section("THE DATASET", x, y, w, BOTTOM - y);
   console.log("dataset box height", (BOTTOM - y).toFixed(2));
   await datasetFigure(d);
@@ -221,7 +276,7 @@ async function column1() {
 
 // Font Awesome icons (react-icons), rendered to PNG once per colour.
 const iconCache = {};
-const ICON_ALT = { FaUserTie: "Applicant", FaVideo: "Video camera", FaFileAlt: "Transcript", FaSnowflake: "Frozen" };
+const ICON_ALT = { FaUserTie: "Applicant", FaVideo: "Video camera", FaFileAlt: "Transcript", FaSnowflake: "Frozen", FaLightbulb: "Light bulb" };
 async function icon(name, color, x, y, size) {
   const key = name + color;
   if (!iconCache[key]) {
@@ -233,10 +288,19 @@ async function icon(name, color, x, y, size) {
 
 // Video interview (applicant in a video call) -> Whisper -> transcript -> X | y, then the split and the four traits.
 // The free height of the box goes into the gaps between the three rows.
+// Split bars: name (bold) above, (n = ...) below, all in one size: the largest at which the narrow Val bar still fits.
+// Val: a darker warm grey than WARM, so its white text reaches a contrast of about 3.6 : 1 (enough for 20 pt bold).
+const SPLITS = [[452, "Train", "5C5C5C", WHITE], [64, "Val", "8A8481", WHITE], [130, "Test", INK, WHITE]];
+function splitFontSize(width) {
+  const valW = width * 64 / 646 - 0.1;
+  for (const size of [TS.body, 22, TS.small, 18]) if (textW("(n = 64)", size, false) <= valW && textW("Val", size, true) <= valW) return size;
+  return 16;
+}
 async function datasetFigure(d) {
-  const dia = 1.85, rad = dia / 2, bh = 1.75, isz = 0.98;
-  const blocks = { icons: dia + 1.05, split: 0.7 + 0.5, traits: 2 * 0.5 };       // heights of the three blocks
-  const free = (d.bottom - d.y) - blocks.icons - blocks.split - blocks.traits, g = Math.max(0.25, free / 2.6);
+  const dia = 1.85, rad = dia / 2, k = dia / 1.85, bh = 1.75, isz = 0.98;        // k scales the video-call badge
+  const fs = splitFontSize(d.w), sh = 2 * fs / 72 * 1.12 + 0.14;                  // split bars hold two lines
+  const blocks = { icons: dia + 1.05, split: sh + 0.45, traits: 2 * 0.46 };      // heights of the three blocks
+  const free = (d.bottom - d.y) - blocks.icons - blocks.split - blocks.traits, g = Math.max(0.15, free / 2.6);
   const cy = d.y + rad + 0.05 + g * 0.3;
   const c1 = d.x + 1.55, c2 = d.x + 5.25, bx = d.x + 7.05, bw = d.x + d.w - 0.05 - bx, xc = bx + bw / 2;
   DATA_OUT = [bx + bw, cy];
@@ -244,8 +308,9 @@ async function datasetFigure(d) {
     oval(cx - rad, cy - rad, dia, { fill: { color: WHITE }, line: { color: INK, width: 2.25 }, objectName: nm("Icon circle") });
     await icon(ic, INK, cx - isz / 2, cy - isz / 2 - 0.02, isz);
   }
-  oval(c1 + 0.38, cy + 0.27, 0.66, { fill: { color: INK }, line: { color: WHITE, width: 1.5 }, objectName: "Video call badge" });
-  await icon("FaVideo", WHITE, c1 + 0.535, cy + 0.425, 0.35);
+  const vb = 0.66 * k;                                                           // video-call badge, scaled with the circle
+  oval(c1 + 0.38 * k, cy + 0.27 * k, vb, { fill: { color: INK }, line: { color: WHITE, width: 1.5 }, objectName: "Video call badge" });
+  await icon("FaVideo", WHITE, c1 + 0.38 * k + (vb - 0.35 * k) / 2, cy + 0.27 * k + (vb - 0.35 * k) / 2, 0.35 * k);
   arrowR(c1 + rad + 0.06, c2 - rad - 0.06, cy, 2.75);
   T("Whisper", c1 + rad, cy - 0.52, c2 - c1 - dia, 0.4, { align: "center" });
   arrowR(c2 + rad + 0.06, bx, cy, 2.75);
@@ -261,19 +326,21 @@ async function datasetFigure(d) {
     T(title, x0 - 1.8, ly, 3.6, 0.44, { fontSize: TS.body, bold: true, align: "center" });
     T(sub, x0 - 1.8, ly + 0.46, 3.6, 0.4, { align: "center" });
   }
-  const sy = ly + 0.95 + g, sh = 0.7, total = 646;
+  const sy = ly + 0.95 + g, total = 646;
   let sx = d.x;
-  for (const [n, label, fill, color] of [[452, "Train 452", "5C5C5C", WHITE], [64, "Val 64", WARM, INK], [130, "Test 130", INK, WHITE]]) {
+  for (const [n, label, fill, color] of SPLITS) {
     const w = d.w * n / total;
-    S.addText(label, { shape: pres.shapes.RECTANGLE, x: sx, y: sy, w, h: sh, fill: { color: fill }, line: { color: WHITE, width: 1.5 },
-      fontFace: FONT, fontSize: n === 64 ? TS.small : TS.body, bold: true, color, align: "center", valign: "middle", margin: 0, objectName: nm("Split " + label) });
+    S.addText([{ text: label, options: { bold: true, breakLine: true } }, { text: `(n = ${n})` }],
+      { shape: pres.shapes.RECTANGLE, x: sx, y: sy, w, h: sh, fill: { color: fill }, line: { color: WHITE, width: 1.5 },
+        fontFace: FONT, fontSize: fs, color, align: "center", valign: "middle", margin: 0, objectName: nm("Split " + label) });
     sx += w;
   }
-  T("646 applicants, official split (Zhang et al., 2026)", d.x, sy + sh + 0.06, d.w, 0.42, {});
-  const ky = sy + sh + 0.5 + g;
+  T("N = 646 applicants, official split (Zhang et al., 2026)", d.x, sy + sh + 0.04, d.w, 0.4, {});
+  const ky = sy + sh + 0.45 + g;
   [["H", "Honesty-Humility"], ["X", "Extraversion"], ["A", "Agreeableness"], ["C", "Conscientiousness"]].forEach(([k, n], i) =>
-    T([{ text: k, options: { bold: true } }, { text: "  " + n }], d.x + (i % 2) * 5.4, ky + Math.floor(i / 2) * 0.5, 5.4, 0.46, { fontSize: TS.body }));
-  const end = ky + 1.0;
+    T([{ text: k, options: { bold: true } }, { text: "  " + n }], d.x + (i % 2) * 5.4, ky + Math.floor(i / 2) * 0.46, 5.4, 0.44, { fontSize: TS.body }));
+  const end = ky + 0.92;
+  console.log(`dataset: split labels ${fs} pt, gap between rows ${g.toFixed(2)} in`);
   if (end > d.bottom + 0.02) console.warn("dataset figure overflows by", (end - d.bottom).toFixed(2));
 }
 
@@ -311,14 +378,15 @@ async function qrCode(x, y, size) {
 
 // Results column: R² per trait, observer ratings next to self-reports, and the test MSE next to Zhang et al.;
 // below it the conclusions and a small REFERENCES box with the QR code.
-const RES_BOTTOM = 16.6;
+// RES_EXTRA: change in height of the R² charts (negative if the conclusions and the outlook box below need the room).
+const RES_EXTRA = 0, RES_BOTTOM = TOP + 13.33 + RES_EXTRA;
 async function resultsColumn() {
   header("RESULTS ON THE TEST SET (n = 130)", R.x, TOP, R.w);
   const top = TOP + HEAD_H + 0.04;
   rect(R.x, top, R.w, RES_BOTTOM - top, { fill: { color: PANEL }, objectName: "Panel results" });
   keySquares(MODELS.map(([, name, color]) => [color, name]), R.x + 0.4, top + 0.3, TS.small, true);
   const labW = 2.75, CHGAP = 0.55, chX1 = R.x + labW + 0.15, chW = (R.w - labW - 0.15 - CHGAP - 0.15) / 2, chX2 = chX1 + chW + CHGAP;
-  const chTop = top + 1.95, chH = 7.6;
+  const chTop = top + 1.95, chH = 7.6 + RES_EXTRA;
   const vx = (x, v) => x + chW * (LX + LW * (v - R2MIN) / (R2MAX - R2MIN));
   for (const [x, label] of [[chX1, "Observer ratings"], [chX2, "Self-reports"]]) T(label, vx(x, 0), top + 1.05, chW * 0.8, 0.6, { fontSize: TS.body, bold: true });
   const rH = chH / 5;
@@ -362,15 +430,43 @@ async function resultsColumn() {
   T(`Zhang et al. ${r3(zhang)}`, NX(zhang) - 1.5, nlY + 0.2, 3.0, 0.4, { align: "center" });
   vline(NX(base), nlY - 0.22, nlY + 0.22, INK, 3);
   T(`mean baseline ${r3(base)}`, NX(base) - 1.75, nlY + 0.2, 3.5, 0.4, { align: "center" });
-  const cy = RES_BOTTOM + GAP, QS = 2.7;          // QS: side of the QR code
-  const rw = 4.35, cw = R.w - rw - GAP;
+  const cy = RES_BOTTOM + GAP, QS = 2.9;          // QS: side of the QR code
+  const rw = 3.9, cw = R.w - rw - GAP;            // rw: width of the references box
   const c = section("CONCLUSIONS", R.x, cy, cw, BOTTOM - cy);
-  emptyText("Conclusions", c.x, c.y, c.w, c.bottom - c.y);
+  // the four bullets at the top, the outlook box (same design as "Why it matters") at the bottom of the panel
+  const conclusions = conclusionParas();
+  const oBox = { x: c.x - 0.08, w: c.w + 0.16 };
+  // gaps as around the why box: 0.4 in above the outlook box, 0.5 in from its bottom to the panel's bottom (c.bottom + 0.25)
+  const oH = iconBoxH(OUTLOOK, oBox.w), oY = c.bottom + 0.25 - COL1.whyBelow - oH;
+  const cLines = conclusions.reduce((a, p) => a + paraLines(p, c.w - 0.3), 0);
+  const cNeed = cLines * 0.36 + (conclusions.length - 1) * CONC_PARA_AFTER / 72;   // 0.36 in: 24 pt line spacing measured in PowerPoint
+  console.log(`conclusions: about ${cLines} lines, ${cNeed.toFixed(2)} in; space above the outlook box ${(oY - c.y - cNeed).toFixed(2)} in`);
+  if (c.y + cNeed > oY - COL1.whyGap) console.warn("conclusions may run into the outlook box");
+  S.addText(bulletRuns(conclusions, CONC_PARA_AFTER), { x: c.x, y: c.y, w: c.w, h: oY - COL1.whyGap - c.y, fontFace: FONT, fontSize: TS.body, color: INK,
+    valign: "top", margin: 0, objectName: "TEXT: Conclusions" });
+  await iconBox(OUTLOOK, "FaBinoculars", oBox.x, oY, oBox.w, "Outlook");
+  // References: label and QR code centred as one group in the grey panel below the header
   const r = section("REFERENCES", R.x + cw + GAP, cy, rw, BOTTOM - cy);
-  const qx = r.x + (r.w - QS) / 2, qy = r.bottom - QS - 0.1;
-  T(lines(["Scan for the", "full list"]), r.x, qy - 1.05, r.w, 0.8, { fontSize: TS.body, align: "center", valign: "bottom" });
+  const panelTop = cy + HEAD_H + 0.04, labelH = 0.8, labelGap = 0.3;
+  const groupY = (panelTop + BOTTOM) / 2 - (labelH + labelGap + QS) / 2;
+  const qx = r.x + (r.w - QS) / 2, qy = groupY + labelH + labelGap;
+  T(lines(["Scan for the", "full list"]), r.x, groupY, r.w, labelH, { fontSize: TS.body, align: "center", valign: "bottom" });
   await qrCode(qx, qy, QS);
 }
+// Conclusions: the lead-in up to the colon in bold. The unexplained share comes from poster_numbers.json
+// (1 - mean test R² of SurveyBot3000 on the observer ratings).
+function conclusionParas() {
+  const unexplained = Math.round((1 - D.results.surveybot_full_observer.test_r2_mean) * 100);
+  return [
+    [["Replication successful:", true], [" We replicated Personality BERT as used by Zhang et al. (2026), and our best model achieved a lower test error.", false]],
+    [["Good pretraining with domain knowledge helps:", true], [" Fine-tuning BERT added little, while an encoder further trained on personality items predicted clearly better.", false]],
+    [["Machines see what experts see, not self-reports:", true], [" As expected: observers rated the same answers the model reads, while self-reports came from a separate survey.", false]],
+    [["Not ready for hiring decisions:", true], [` On average, ${unexplained}% of the variance in observer ratings remains unexplained, even for the best model.`, false]],
+  ];
+}
+const OUTLOOK = [
+  [["Outlook", "u"], [": Fine-tune the survey-trained encoder, add audio and video, use larger and more diverse samples, inspect fairness and links to job performance.", false]],
+];
 
 // ---------------------------------------------------------------------------------------------
 // Figures for the middle
@@ -392,7 +488,8 @@ function curvePlot(x, y, w, h, c) {
   for (const g of [0, 0.1, 0.2]) T(g === 0 ? "0" : g.toFixed(1), x, Y(g) - 0.18, 0.5, 0.36, { align: "right" });
   for (const e of [1, 5, 10, 15, 20]) T(String(e), X(e) - 0.3, py + ph + 0.05, 0.6, 0.36, { align: "center" });
   T("epoch", px, py + ph + 0.45, pw, 0.36, { align: "center" });
-  T(`MSE, observer ratings (mean of H, X, A, C and ${c.seeds} seeds)`, x, py - 0.5, w, 0.36, {});
+  // a sentence, so 24 pt like the running text (labels inside figures stay at 20 pt)
+  T(`MSE, observer ratings (mean of H, X, A, C and ${c.seeds} seeds)`, x, py - 0.65, w, 0.42, { fontSize: TS.body });
   const ex = X(20) + 0.12;
   T(lines(["mean", "baseline"]), ex, Y(VAL_BASE) - 0.68, 1.5, 0.66, { valign: "bottom" });
   T("validation", ex, Y(c.val[19]) - 0.05, 1.5, 0.36, {});
@@ -433,14 +530,15 @@ function stripChart(x, y, w, rows, o = {}) {
   for (const v of [0.15, 0.2]) vline(VX(v), top, bottom, GRIDC, 0.75);
   vline(VX(VAL_BASE), top, bottom, INK, 1.75, "dash");
   const bw = textW("baseline", TS.small, false) + 0.1, bx = VX(VAL_BASE) - 0.1 - bw;
-  T(lines(["mean", "baseline"]), bx, bottom - 0.72, bw, 0.68, { align: "right", valign: "bottom", fill: { color: PANEL } });
+  // white fill hides the grid line behind the label (the steps sit on white cards)
+  T(lines(["mean", "baseline"]), bx, bottom - 0.72, bw, 0.68, { align: "right", valign: "bottom", fill: { color: WHITE } });
   rows.forEach((r, i) => {
     const cy = cys[i];
     for (let k = 0; k < 12; k++) rect(x + k * (cw + cg), cy - 0.16, cw, 0.32, { fill: { color: k < 12 - r.trained ? FROZEN : TRAINED }, objectName: nm("Layer cell") });
     T(r.label, labX, cy - 0.2, labW, 0.4, {});
     T(r3(r.val), valX, cy - 0.2, valW, 0.4, { bold: !!r.best });
     const seeds = r.seeds || [];
-    if (seeds.length > 1) seeds.forEach(v => oval(VX(v) - 0.1, cy - 0.1, 0.2, { fill: { color: PANEL }, line: { color: r.dot, width: 1.75 }, objectName: nm("Seed") }));
+    if (seeds.length > 1) seeds.forEach(v => oval(VX(v) - 0.1, cy - 0.1, 0.2, { fill: { color: WHITE }, line: { color: r.dot, width: 1.75 }, objectName: nm("Seed") }));
     oval(VX(r.val) - 0.15, cy - 0.15, 0.3, { fill: { color: r.dot }, line: { color: WHITE, width: 1 } });
     if (cy > bottom - 0.75 && Math.max(r.val, ...seeds) > (0.0 + VX(0)) && VX(Math.max(r.val, ...seeds)) + 0.15 > bx) console.warn("dot under the baseline label");
   });
@@ -477,7 +575,8 @@ function claim(text, x, y, w) {
   if (textW(text, TS.body, true) > w) console.warn("subhead too wide:", text, textW(text, TS.body, true).toFixed(2), ">", w.toFixed(2));
   figTitle(text, x, y, w);
 }
-const noteH = (half, note) => Math.ceil(textW(note, TS.small, false) * 1.08 / half) * 0.34 + 0.1;
+// Height of a wrapped note: number of lines (with 8 % slack for word breaks) times the line height (~0.017 in per pt).
+const noteH = (width, note, size = TS.small) => Math.ceil(textW(note, size, false) * 1.08 / width) * size * 0.017 + 0.1;
 
 // ---------------------------------------------------------------------------------------------
 // The three steps, stacked: 1 fine-tuning overfits -> 2 freezing works as well -> 3 final pipeline -> results.
@@ -485,7 +584,7 @@ const noteH = (half, note) => Math.ceil(textW(note, TS.small, false) * 1.08 / ha
 // Step 3, top: one applicant -> 4 answers -> frozen encoder -> mean pooling -> 4 ridge regression heads -> 4 scores.
 // Every answer goes through the same frozen encoder on its own (one grey encoder per lane), and each trait has its own
 // head: the answer to question H only feeds the head for H (fixed routing, as in the replication).
-const ARCH = { head: 0.8, pitch: 0.76, laneH: 0.58, gap: 0.55 };
+const ARCH = { head: 0.8, pitch: 0.76, laneH: 0.58, gap: 0.45 };   // gap 0.45: room for the white card around step 3
 const archH = () => ARCH.head + 3 * ARCH.pitch + ARCH.laneH;
 function archTotal() {
   const G = ARCH.gap, fs = TS.small, wEnc = 12 * 0.15 + 11 * 0.045;
@@ -544,9 +643,9 @@ async function architecture(x, y, w) {
 }
 
 const BADGE = 0.56;                // diameter of the step numbers
-function numBadge(n, x, cy) {      // white circle, black ring, black number
-  S.addText(String(n), { shape: pres.shapes.OVAL, x, y: cy - BADGE / 2, w: BADGE, h: BADGE, fill: { color: WHITE }, line: { color: INK, width: 2.75 },
-    fontFace: FONT, fontSize: TS.body, bold: true, color: INK, align: "center", valign: "middle", margin: 0, objectName: nm("Step number " + n) });
+function numBadge(n, x, cy) {      // red circle (the red of the summary box), white bold number
+  S.addText(String(n), { shape: pres.shapes.OVAL, x, y: cy - BADGE / 2, w: BADGE, h: BADGE, fill: { color: RED }, line: { color: RED, width: 2.75 },
+    fontFace: FONT, fontSize: TS.body, bold: true, color: WHITE, align: "center", valign: "middle", margin: 0, objectName: nm("Step number " + n) });
 }
 const STEPS = [[1, "Fine-tuning overfits after epoch 7"], [2, "Freezing BERT works as well"],
   [3, "Final pipeline: a frozen encoder and four ridge regression heads"]];
@@ -576,50 +675,73 @@ function encoderRows(x, y) {
   });
 }
 
-// Layout of the middle column. The step numbers and titles share one left indent (the left edge of the step 3
-// diagram), the figures of steps 1 and 2 are centred, and the free height goes into the gaps between the steps.
-const MID = { figW: 13.2, curveH: 3.25, rowH: 0.43, topPad: 0.25, gapMax: 1.1,
-  arrowFrom: 0.3, arrowTo: 0.36 };    // the arrow between two steps starts 0.3 in below a number and stops 0.36 in above the next
+// Layout of the middle column. Each step sits on its own white card on the grey panel. The step numbers and titles
+// share one left indent (the left edge of the step 3 diagram), the figures of steps 1 and 2 are centred.
+// Free height first makes the learning curve taller (up to curveGrow), the rest goes into the gaps between the cards.
+const MID = {
+  figW: 16.2,          // width of the figures of steps 1 and 2 (was 13.2; the panel is ~18.2 in wide inside)
+  curveH: 3.25,        // smallest height of the learning curve
+  curveGrow: 0.6,      // the curve grows by at most this much when there is free height
+  rowH: 0.5,           // row height of the step 2 chart (was 0.43)
+  topPad: 0.2,         // between the subhead and the first card
+  cardInset: 0.2,      // card edge to panel edge (left and right)
+  cardPad: 0.22,       // card edge to its content (top and bottom)
+  gapMin: 0.72, gapMax: 0.95,  // gap between two cards; it holds the arrow
+  encGap: 0.45,        // between the step 3 diagram and the encoder rows
+};
 
 async function middle() {
   const s = section("REPLICATION AND OUR TWIST", M.x, TOP, M.w, BOTTOM - TOP);
   const mid = s.x + s.w / 2, figW = MID.figW, fx = mid - figW / 2, rows = fineTuneRows();
   const L = mid - archTotal() / 2;                         // the indent for numbers, titles, subhead and encoder rows
+  const cardX = M.x + MID.cardInset, cardW = M.w - 2 * MID.cardInset;
   if (encRowsW() > s.x + s.w - L) console.warn("encoder rows too wide by", (encRowsW() - (s.x + s.w - L)).toFixed(2));
-  // heights of the parts, so that the free height can be shared out before anything is drawn
-  const body1 = 0.42 + MID.curveH + 0.02, body2 = stripH(rows, MID.rowH) - 0.05 + noteH(figW, STRIP_NOTE), body3 = 0.08 + archH();
-  const fixed = SUB + 0.1 + MID.topPad + 3 * SUB + body1 + body2 + body3 + encRowsH();
-  const free = s.bottom - s.y - fixed;
-  const gS = Math.min(MID.gapMax, 0.62 + 0.3 * Math.max(0, free - 1.6));   // gap between two steps (holds the arrow)
-  const gA = Math.min(0.75, 0.35 + 0.15 * Math.max(0, free - 1.6));          // gap between the diagram and the encoder rows
-  console.log(`middle: free ${free.toFixed(2)} in, gap between steps ${gS.toFixed(2)}, above the encoders ${gA.toFixed(2)}, ` +
-    `bottom margin ${(free - 2 * gS - gA).toFixed(2)}`);
-  if (free - 2 * gS - gA < 0) console.warn("middle overflows by", (2 * gS + gA - free).toFixed(2));
+  if (L - cardX < 0.25 || fx - cardX < 0.25) console.warn("content too close to the card edge:", (L - cardX).toFixed(2), (fx - cardX).toFixed(2));
+
+  // Heights of the parts, so that the free height can be shared out before anything is drawn.
+  const noteHeight = noteH(figW, STRIP_NOTE, TS.body);
+  const body1 = curveH => 0.5 + curveH + 0.02;                   // curve title line + curve
+  const body2 = stripH(rows, MID.rowH) - 0.05 + noteHeight;      // strip chart + note
+  const body3 = 0.08 + archH() + MID.encGap + encRowsH();        // pipeline + encoder rows
+  const cardExtra = 2 * MID.cardPad + SUB;                       // padding and the step title line of one card
+  const subheadH = SUB + 0.1;
+  const fixed = subheadH + MID.topPad + 3 * cardExtra + body1(MID.curveH) + body2 + body3 + 2 * MID.gapMin;
+  let free = s.bottom - s.y - fixed;
+  const grow = Math.min(MID.curveGrow, Math.max(0, free * 0.5));
+  free -= grow;
+  const gap = Math.min(MID.gapMax, MID.gapMin + Math.max(0, free) / 3);
+  const curveH = MID.curveH + grow;
+  const bottomMargin = free - 2 * (gap - MID.gapMin);
+  console.log(`middle: curve height ${curveH.toFixed(2)} in, gap between cards ${gap.toFixed(2)}, bottom margin ${bottomMargin.toFixed(2)}`);
+  if (bottomMargin < 0) console.warn("middle overflows by", (-bottomMargin).toFixed(2));
+
   T(SUBHEAD, L, s.y, s.x + s.w - L, 0.5, { fontSize: TS.body, bold: true, valign: "top" });
-  // a step head: number + title; returns where its content starts and where its number is
-  const stepHead = (n, y) => {
+  // A step: white card first (so it lies behind the content), then number + title.
+  // Returns the card's top and bottom, where its content starts and where its number is.
+  const stepCard = (n, top, bodyH) => {
+    const h = cardExtra + bodyH;
+    rect(cardX, top, cardW, h, { fill: { color: WHITE }, line: { color: HAIR, width: 1 }, objectName: "Card step " + n });
+    const y = top + MID.cardPad;
     numBadge(n, L, y + 0.22);
     claim(STEPS[n - 1][1], L + BADGE + 0.2, y, s.x + s.w - (L + BADGE + 0.2));
-    return { body: y + SUB, cx: L + BADGE / 2, cy: y + 0.22 };
+    return { top, bottom: top + h, body: y + SUB, cx: L + BADGE / 2, cy: y + 0.22 };
   };
   // step 1: learning curve of the full fine-tuning run
-  const h1 = stepHead(1, s.y + SUB + 0.1 + MID.topPad);
-  curvePlot(fx, h1.body + 0.42, figW, MID.curveH, FT.R04);
-  const e1 = h1.body + body1;
+  const h1 = stepCard(1, s.y + subheadH + MID.topPad, body1(curveH));
+  curvePlot(fx, h1.body + 0.5, figW, curveH, FT.R04);
   // step 2: validation MSE with 12, 4, 1 or 0 trained encoder layers
-  const h2 = stepHead(2, e1 + gS);
+  const h2 = stepCard(2, h1.bottom + gap, body2);
   const e = stripChart(fx, h2.body, figW, rows, { rowH: MID.rowH, labW: 2.15, key: true });
-  T(STRIP_NOTE, fx, e - 0.05, figW, noteH(figW, STRIP_NOTE), { valign: "top" });
-  const e2 = h2.body + body2;
+  T(STRIP_NOTE, fx, e - 0.05, figW, noteHeight, { valign: "top", fontSize: TS.body });
   // step 3: the final pipeline and the three encoders
-  const h3 = stepHead(3, e2 + gS);
+  const h3 = stepCard(3, h2.bottom + gap, body3);
   const a = await architecture(s.x, h3.body + 0.08, s.w);
-  encoderRows(L, a.bottom + gA);
-  // flow: data -> 1 -> 2 -> 3 -> results
+  encoderRows(L, a.bottom + MID.encGap);
+  // flow: data -> 1 -> 2 -> 3 -> results; between two cards a short arrow in the gap, under the step numbers
   const [dx, dy] = DATA_OUT;
   fl([[dx, dy], [BUS1, dy], [BUS1, h1.cy], [tip(L), h1.cy]]);
   for (const [from, to] of [[h1, h2], [h2, h3]])
-    fl([[from.cx, from.cy + BADGE / 2 + MID.arrowFrom], [to.cx, to.cy - BADGE / 2 - MID.arrowTo]]);
+    fl([[from.cx, from.bottom + 0.05], [from.cx, to.top - 0.04]]);
   flow([[a.outX, a.outY], [BUS2 - 0.14, a.outY], [BUS2 - 0.14, TOP + HEAD_H / 2], [tip(R.x), TOP + HEAD_H / 2]],
     { width: FLOW_W, arrow: true, r: 0.18, name: "Flow" });
 }
