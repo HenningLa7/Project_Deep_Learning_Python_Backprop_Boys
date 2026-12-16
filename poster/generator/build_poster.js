@@ -5,9 +5,10 @@
 //   middle    REPLICATION AND OUR TWIST in three stacked steps, each on a white card:
 //               1 fine-tuning overfits (learning curve of the full fine-tuning run)
 //               2 freezing BERT works as well (validation MSE with 12, 4, 1 or 0 trained encoder layers)
-//               3 final pipeline (one applicant: 4 answers -> frozen encoder -> mean pooling -> 4 ridge regression
-//                 heads -> 4 scores) and the three frozen encoders (transfer learning)
-//   column 3  results on the test set (R² per trait, observer ratings and self-reports; test MSE next to Zhang et al.),
+//               3 final pipeline (one applicant: 4 answers -> frozen encoder -> mean pooling -> one ridge regression
+//                 per trait -> 4 scores) and the three frozen encoders (transfer learning)
+//   column 3  results on the test set (Pearson r with 95 % CI per trait, observer ratings and self-reports; test MSE
+//             next to Zhang et al.),
 //             conclusions and a QR code to the references
 // Thick black arrows give the reading order: data -> 1 -> 2 -> 3 -> results.
 //
@@ -62,7 +63,7 @@ const pres = new pptxgen();
 pres.defineLayout({ name: "POSTER_120x70", width: W, height: H });
 pres.layout = "POSTER_120x70";
 pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
-pres.title = "Poster: Predicting personality from job interview answers";
+pres.title = "Poster: Can language models judge personality like experts?";
 pres.subject = "Poster, Deep Learning in Python (UvA)";
 pres.author = "Backprop Boys";
 pres.company = "Backprop Boys";
@@ -152,7 +153,7 @@ function keySquares(items, x, y, size = TS.small, bold = false) {
 // ---------------------------------------------------------------------------------------------
 // Two title lines: the question (the hook) large and red, the topic below it smaller and near black. If a line is too
 // wide for the space next to the logo, or the two lines do not fit above the top rule, both sizes shrink in steps of 2 pt.
-const TITLE = ["DO MACHINES SEE WHAT EXPERTS SEE?", "PREDICTING HEXACO PERSONALITY TRAITS FROM ASYNCHRONOUS JOB INTERVIEW ANSWERS"];
+const TITLE = ["CAN LANGUAGE MODELS JUDGE PERSONALITY LIKE EXPERTS?", "PREDICTING HEXACO PERSONALITY TRAITS FROM ASYNCHRONOUS JOB INTERVIEW TRANSCRIPTS"];
 const TITLE_SIZES = [64, 48], TITLE_TOP = 0.3;
 function titleArea() {
   const lh = 1.45, lw = lh * 548 / 116, lx = XR - lw;
@@ -186,7 +187,8 @@ let DATA_OUT = null;     // where the data arrow leaves the dataset figure (set 
 // Column 1: summary, background, dataset
 // ---------------------------------------------------------------------------------------------
 const SUMMARY = "We predicted four HEXACO traits from the interview transcripts of 646 job applicants. A frozen encoder pretrained " +
-  "on personality items beat the published Personality BERT on observer ratings, but barely predicted self-reports.";
+  "on personality items predicted observer ratings best, with a lower error than the published Personality BERT. " +
+  "Self-reports were harder to predict.";
 const BACKGROUND = [
   [["In asynchronous video interviews (AVIs),", true], [" candidates record answers to predefined questions remotely. AVIs are popular in recruitment because they are standardized and scalable (Suen et al., 2019).", false]],
   [["Employers often use ", false], ["AVIs to assess personality", true], [", a key predictor of job and culture fit (Hickman et al., 2022).", false]],
@@ -195,7 +197,7 @@ const BACKGROUND = [
   [["Text-only models", true], [", trained on transcripts of the spoken answers, already performed about as well as models that also used audio or video (Zhang et al., 2026).", false]],
 ];
 // Bulleted paragraphs, 24 pt, as in the background box: each paragraph is a list of [text, bold] pieces.
-const PARA_AFTER = 15, CONC_PARA_AFTER = 24;   // space after a bullet (pt): background, conclusions
+const PARA_AFTER = 15, CONC_PARA_AFTER = PARA_AFTER;   // space after a bullet (pt): background, conclusions (the same)
 function bulletRuns(paras, paraAfter = PARA_AFTER) {
   const runs = [];
   paras.forEach((para, i) => para.forEach(([t, bold], j) => {
@@ -376,9 +378,9 @@ async function qrCode(x, y, size) {
     objectName: "QR code references (PLACEHOLDER, replace)" });
 }
 
-// Results column: R² per trait, observer ratings next to self-reports, and the test MSE next to Zhang et al.;
-// below it the conclusions and a small REFERENCES box with the QR code.
-// RES_EXTRA: change in height of the R² charts (negative if the conclusions and the outlook box below need the room).
+// Results column: test Pearson r per trait with 95 % CI, observer ratings next to self-reports, and the test MSE next to
+// Zhang et al.; below it the conclusions and a small REFERENCES box with the QR code.
+// RES_EXTRA: change in height of the r charts (negative if the conclusions and the outlook box below need the room).
 const RES_EXTRA = 0, RES_BOTTOM = TOP + 13.33 + RES_EXTRA;
 async function resultsColumn() {
   header("RESULTS ON THE TEST SET (n = 130)", R.x, TOP, R.w);
@@ -386,9 +388,9 @@ async function resultsColumn() {
   rect(R.x, top, R.w, RES_BOTTOM - top, { fill: { color: PANEL }, objectName: "Panel results" });
   keySquares(MODELS.map(([, name, color]) => [color, name]), R.x + 0.4, top + 0.3, TS.small, true);
   const labW = 2.75, CHGAP = 0.55, chX1 = R.x + labW + 0.15, chW = (R.w - labW - 0.15 - CHGAP - 0.15) / 2, chX2 = chX1 + chW + CHGAP;
-  const chTop = top + 1.95, chH = 7.6 + RES_EXTRA;
-  const vx = (x, v) => x + chW * (LX + LW * (v - R2MIN) / (R2MAX - R2MIN));
-  for (const [x, label] of [[chX1, "Observer ratings"], [chX2, "Self-reports"]]) T(label, vx(x, 0), top + 1.05, chW * 0.8, 0.6, { fontSize: TS.body, bold: true });
+  const chTop = top + 1.65, chH = 7.6 + RES_EXTRA;
+  const vx = (x, v) => x + chW * (LX + LW * (v - RMIN) / (RMAX - RMIN));
+  for (const [x, label] of [[chX1, "Observer ratings"], [chX2, "Self-reports"]]) T(label, vx(x, 0), top + 0.75, chW * 0.8, 0.6, { fontSize: TS.body, bold: true });
   const rH = chH / 5;
   rect(R.x + 0.12, chTop + 4 * rH + 0.05, R.w - 0.24, rH - 0.1, { fill: { color: "E3E3E3" }, objectName: "Mean band" });
   TRAITS.forEach(([k, name], i) => {
@@ -397,24 +399,43 @@ async function resultsColumn() {
     T(name, R.x + 0.3, yc + 0.12, labW, 0.4, {});
   });
   for (const [x, target] of [[chX1, "observer"], [chX2, "self"]]) {
-    for (const v of [10, 20, 30, 40]) vline(vx(x, v), chTop + 0.05, chTop + chH - 0.05, "D2D2D2", 1);
-    S.addChart(pres.charts.BAR, r2Series(target), {
-      x, y: chTop, w: chW, h: chH, barDir: "bar", barGrouping: "clustered", barGapWidthPct: 55,
+    for (const v of [0.2, 0.4, 0.6, 0.8]) vline(vx(x, v), chTop + 0.05, chTop + chH - 0.05, "D2D2D2", 1);
+    S.addChart(pres.charts.BAR, rSeries(target), {
+      x, y: chTop, w: chW, h: chH, barDir: "bar", barGrouping: "clustered", barGapWidthPct: BAR_GAP_PCT,
       catAxisOrientation: "maxMin", catAxisHidden: true, valAxisHidden: true,
-      valAxisMinVal: R2MIN, valAxisMaxVal: R2MAX, valAxisMajorUnit: 10,
+      valAxisMinVal: RMIN, valAxisMaxVal: RMAX, valAxisMajorUnit: 0.2,
       valGridLine: { style: "none" }, catGridLine: { style: "none" },
       chartColors: MODELS.map(m => m[2]), showLegend: false,
-      showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: '0;"−"0', dataLabelFontSize: TS.small,
-      dataLabelColor: INK, dataLabelFontFace: FONT, dataLabelFontBold: false,
+      showValue: false,     // the values are drawn as text boxes below, to the right of the confidence intervals
       layout: { x: LX, y: 0, w: LW, h: 1 },
       chartArea: { fill: { color: WHITE, transparency: 100 } }, plotArea: { fill: { color: WHITE, transparency: 100 } },
-      objectName: "Chart R2 " + target,
+      objectName: "Chart r " + target,
     });
     vline(vx(x, 0), chTop + 0.05, chTop + chH - 0.05, INK, 2);
-    for (const v of [0, 20, 40]) T(String(v), vx(x, v) - 0.4, chTop + chH + 0.04, 0.8, 0.34, { align: "center" });
+    // Confidence intervals and values. The plot area fills the chart (layout above), so each category is rH high and
+    // holds the 3 bars (thickness bt) plus a gap of BAR_GAP_PCT % of one bar, half above and half below the bars.
+    const bt = rH / (MODELS.length + BAR_GAP_PCT / 100);
+    MODELS.forEach(([key], m) => {
+      const values = rValues(D.results[`${key}_${target}`]);
+      values.forEach((r, c) => {
+        const cy = chTop + c * rH + bt * BAR_GAP_PCT / 200 + (m + 0.5) * bt;
+        let right = Math.max(r, 0);                   // where the value label starts
+        if (c < 4) {                                  // the four traits; the mean (c = 4) has no interval
+          const [lo, hi] = rInterval(D.results[`${key}_${target}`][`test_r_${["H", "X", "A", "C"][c]}`]);
+          hline(vx(x, lo), vx(x, hi), cy, INK, 1.5);
+          for (const v of [lo, hi]) vline(vx(x, v), cy - 0.09, cy + 0.09, INK, 1.5);
+          right = Math.max(right, hi);
+        }
+        T(fmtR(r), vx(x, right) + 0.07, cy - 0.17, 0.6, 0.34, {});
+      });
+    });
+    for (const v of [0, 0.2, 0.4, 0.6, 0.8]) T(v === 0 ? "0" : v.toFixed(1), vx(x, v) - 0.4, chTop + chH + 0.04, 0.8, 0.34, { align: "center" });
   }
-  vline(chX1 + chW + CHGAP / 2, top + 1.1, chTop + chH + 0.35, HAIR, 1.25);
-  T("Explained variance: test R² in % (0: no better than predicting the mean; below 0: worse)", chX1 - 0.6, chTop + chH + 0.42, chW * 2 + CHGAP + 0.75, 0.42, { align: "center" });
+  vline(chX1 + chW + CHGAP / 2, top + 0.8, chTop + chH + 0.35, HAIR, 1.25);
+  // axis title, and below it (smaller) why the mean has no confidence interval
+  T("Pearson r between predicted and actual test scores, with 95% CI", chX1 - 0.6, chTop + chH + 0.38, chW * 2 + CHGAP + 0.75, 0.36, { align: "center" });
+  T("Mean: no CI (the four r share the same test sample)", chX1 - 0.6, chTop + chH + 0.74, chW * 2 + CHGAP + 0.75, 0.3,
+    { align: "center", fontSize: TS.ref });
   const nlY = RES_BOTTOM - 0.72, nx0 = R.x + 2.2, nx1 = R.x + R.w - 0.75, vmin = 0.15, vmax = 0.24;
   const NX = v => nx0 + (v - vmin) / (vmax - vmin) * (nx1 - nx0);
   T("Test MSE, observer ratings: our three models and Zhang et al. (lower is better)", R.x + 0.3, nlY - 1.14, R.w - 0.6, 0.42, { bold: true });
@@ -425,7 +446,7 @@ async function resultsColumn() {
     oval(NX(v) - 0.17, nlY - 0.17, 0.34, { fill: { color }, line: { color: WHITE, width: 1.5 } });
     T(r3(v), NX(v) - 0.6, nlY - 0.64, 1.2, 0.4, { bold: true, align: "center" });
   }
-  const zhang = 0.187, base = D.results.bert_base_mean_observer.test_baseline_mean;
+  const zhang = ZHANG_MSE, base = D.results.bert_base_mean_observer.test_baseline_mean;
   S.addShape(pres.shapes.DIAMOND, { x: NX(zhang) - 0.16, y: nlY - 0.16, w: 0.32, h: 0.32, fill: { color: INK }, line: { color: WHITE, width: 1 }, objectName: "Zhang marker" });
   T(`Zhang et al. ${r3(zhang)}`, NX(zhang) - 1.5, nlY + 0.2, 3.0, 0.4, { align: "center" });
   vline(NX(base), nlY - 0.22, nlY + 0.22, INK, 3);
@@ -453,15 +474,20 @@ async function resultsColumn() {
   T(lines(["Scan for the", "full list"]), r.x, groupY, r.w, labelH, { fontSize: TS.body, align: "center", valign: "bottom" });
   await qrCode(qx, qy, QS);
 }
+// Test MSE of Personality BERT reported by Zhang et al. (2026), Table 5 (observer ratings, mean of H, X, A, C).
+const ZHANG_MSE = 0.187;
 // Conclusions: the lead-in up to the colon in bold. The unexplained share comes from poster_numbers.json
 // (1 - mean test R² of SurveyBot3000 on the observer ratings).
 function conclusionParas() {
-  const unexplained = Math.round((1 - D.results.surveybot_full_observer.test_r2_mean) * 100);
+  const sb = D.results.surveybot_full_observer;
+  const unexplained = Math.round((1 - sb.test_r2_mean) * 100);
+  const bertMSE = r3(D.results.bert_base_mean_observer.test_mean);     // frozen BERT-base, test MSE
+  const r2 = sb.test_r2_mean.toFixed(2).replace(/^0/, "");              // APA style: no leading zero
   return [
-    [["Replication successful:", true], [" We replicated Personality BERT as used by Zhang et al. (2026), and our best model achieved a lower test error.", false]],
-    [["Good pretraining with domain knowledge helps:", true], [" Fine-tuning BERT added little, while an encoder further trained on personality items predicted clearly better.", false]],
-    [["Machines see what experts see, not self-reports:", true], [" As expected: observers rated the same answers the model reads, while self-reports came from a separate survey.", false]],
-    [["Not ready for hiring decisions:", true], [` On average, ${unexplained}% of the variance in observer ratings remains unexplained, even for the best model.`, false]],
+    [["Similar error to Zhang et al.:", true], [` On the same data, our frozen BERT-base reached a test MSE of ${bertMSE}, close to the ${r3(ZHANG_MSE)} that Zhang et al. (2026) reported for Personality BERT.`, false]],
+    [["Transfer learning from personality items looks promising:", true], [" SurveyBot3000, pretrained on such items, predicted best on average, but its CIs overlap with those of the other models.", false]],
+    [["Observer ratings are easier to predict than self-reports:", true], [" As expected: observers rated the same answers the model reads, while self-reports came from a separate survey.", false]],
+    [["Not yet like experts, not ready for hiring:", true], [` On average, ${unexplained}% of the variance in observer ratings remains unexplained, even for the best model (mean test R² = ${r2}).`, false]],
   ];
 }
 const OUTLOOK = [
@@ -554,17 +580,26 @@ const fineTuneRows = () => [
   { trained: 1, dot: COL.bert, label: "1 of 12 layers", val: FT.R06.val_best_mean, seeds: FT.R06.val_best_seeds },
   { group: "Frozen encoder", trained: 0, dot: COL.bert, label: "BERT-base", val: D.val_frozen_bert_mean },
 ];
-const STRIP_NOTE = "Fine-tuned: [CLS] token, dense head, best epoch by validation (favours them). " +
-  "Frozen: mean pooling, ridge head. Open dots: seeds.";
+const STRIP_NOTE = "Fine-tuned: [CLS] token, dense output layer, best epoch by validation (favours them). " +
+  "Frozen: mean pooling, ridge regression. Open dots: seeds.";
 
-// Traits, models and the R2 axis of the results charts (native charts: right-click > Edit Data).
+// Traits, models and the axis of the results charts (native charts: right-click > Edit Data).
+// The charts show the test Pearson r between predicted and actual scores; RMIN..RMAX is the axis range.
 const TRAITS = [["H", "Honesty-Humility"], ["X", "Extraversion"], ["A", "Agreeableness"], ["C", "Conscientiousness"], ["Mean", "of the 4 traits"]];
 const MODELS = [["bert_base_mean", "BERT-base", COL.bert], ["mpnet_full", "all-mpnet-base-v2", COL.mpnet], ["surveybot_full", "SurveyBot3000", COL.sb]];
-const R2MIN = -10, R2MAX = 50, LX = 0.06, LW = 0.88;
-const r2Series = target => MODELS.map(([key, name]) => {
-  const r = D.results[`${key}_${target}`];
-  return { name, labels: ["H", "X", "A", "C", "Mean"], values: ["H", "X", "A", "C", "mean"].map(t => Math.round(r[`test_r2_${t}`] * 1000) / 10) };
-});
+const RMIN = -0.3, RMAX = 0.9, LX = 0.06, LW = 0.88;
+const BAR_GAP_PCT = 55;              // gap between two categories, in % of one bar's thickness (as in the chart)
+const rValues = r => ["H", "X", "A", "C", "mean"].map(t => Math.round(r[`test_r_${t}`] * 100) / 100);
+const rSeries = target => MODELS.map(([key, name]) => ({ name, labels: ["H", "X", "A", "C", "Mean"], values: rValues(D.results[`${key}_${target}`]) }));
+// 95 % confidence interval of one Pearson r on the test set (Fisher z), from r and n alone.
+// The mean of the four traits gets none: its four r come from the same 130 people, so they are not independent.
+const N_TEST = 130;
+function rInterval(r) {
+  const z = Math.atanh(r), half = 1.959964 / Math.sqrt(N_TEST - 3);
+  return [Math.tanh(z - half), Math.tanh(z + half)];
+}
+// Correlations as in APA style: two decimals, no leading zero, a true minus sign.
+const fmtR = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2).replace(/^0/, "");
 
 
 // ---------------------------------------------------------------------------------------------
@@ -581,20 +616,20 @@ const noteH = (width, note, size = TS.small) => Math.ceil(textW(note, size, fals
 // ---------------------------------------------------------------------------------------------
 // The three steps, stacked: 1 fine-tuning overfits -> 2 freezing works as well -> 3 final pipeline -> results.
 // ---------------------------------------------------------------------------------------------
-// Step 3, top: one applicant -> 4 answers -> frozen encoder -> mean pooling -> 4 ridge regression heads -> 4 scores.
+// Step 3, top: one applicant -> 4 answers -> frozen encoder -> mean pooling -> one ridge regression per trait -> 4 scores.
 // Every answer goes through the same frozen encoder on its own (one grey encoder per lane), and each trait has its own
-// head: the answer to question H only feeds the head for H (fixed routing, as in the replication).
+// ridge regression: the answer to question H only feeds the regression for H (fixed routing, as in the replication).
 const ARCH = { head: 0.8, pitch: 0.76, laneH: 0.58, gap: 0.45 };   // gap 0.45: room for the white card around step 3
 const archH = () => ARCH.head + 3 * ARCH.pitch + ARCH.laneH;
 function archTotal() {
   const G = ARCH.gap, fs = TS.small, wEnc = 12 * 0.15 + 11 * 0.045;
   return 1.45 + 0.8 + (textW("answer to question H", fs, false) + 0.4) + G + wEnc + G + 8 * 0.17 + G +
-    (textW("ridge regression head H", fs, false) + 0.4) + G + (textW("predicted H score", fs, false) + 0.1) + 0.45;
+    (textW("ridge regression H", fs, false) + 0.4) + G + (textW("predicted H score", fs, false) + 0.1) + 0.45;
 }
 async function architecture(x, y, w) {
   const { pitch: P, laneH: LH, gap: G } = ARCH, fs = TS.small;
   const nL = 12, sw = 0.15, sg = 0.045, wEnc = nL * sw + (nL - 1) * sg;
-  const ansW = textW("answer to question H", fs, false) + 0.4, headW = textW("ridge regression head H", fs, false) + 0.4;
+  const ansW = textW("answer to question H", fs, false) + 0.4, headW = textW("ridge regression H", fs, false) + 0.4;
   const vecN = 8, vcw = 0.17, vecW = vecN * vcw, outW = textW("predicted H score", fs, false) + 0.1;
   const dia = 1.45, fan = 0.8, brk = 0.45;
   const total = dia + fan + ansW + G + wEnc + G + vecW + G + headW + G + outW + brk;
@@ -611,7 +646,7 @@ async function architecture(x, y, w) {
   head(encHead, xe + wEnc / 2, wEnc + 2 * G - 0.1);
   await icon("FaSnowflake", INK, xe + wEnc / 2 - textW(encHead[0], fs, true) / 2 - 0.5, hy + hh - 0.74, 0.36);
   head("mean pooling", xv + vecW / 2, vecW + 2 * G - 0.1);
-  head("one head per trait", xh + headW / 2, headW + 0.4);
+  head(["one regression", "per trait"], xh + headW / 2, headW + 0.4);
   head("4 scores", xo + outW / 2, outW + 0.3);
   // the applicant, fanning out into four answers
   oval(x0, mid - dia / 2 - 0.25, dia, { fill: { color: WHITE }, line: { color: INK, width: 2.25 }, objectName: "Applicant circle" });
@@ -630,7 +665,7 @@ async function architecture(x, y, w) {
     arrowR(xe + wEnc + 0.04, xv - 0.04, cy);
     for (let j = 0; j < vecN; j++) rect(xv + j * vcw, cy - 0.15, vcw, 0.3, { fill: { color: WHITE }, line: { color: INK, width: 1 }, objectName: nm("Vector cell " + k) });
     arrowR(xv + vecW + 0.04, xh - 0.04, cy);
-    S.addText([{ text: "ridge regression head " }, { text: k, options: { bold: true } }], { shape: pres.shapes.RECTANGLE, x: xh, y: cy - LH / 2, w: headW, h: LH,
+    S.addText([{ text: "ridge regression " }, { text: k, options: { bold: true } }], { shape: pres.shapes.RECTANGLE, x: xh, y: cy - LH / 2, w: headW, h: LH,
       fill: { color: WHITE }, line: { color: INK, width: 1.25 }, fontFace: FONT, fontSize: fs, color: INK, align: "center", valign: "middle", margin: 0, objectName: nm("Head " + k) });
     arrowR(xh + headW + 0.04, xo - 0.04, cy);
     T([{ text: "predicted " }, { text: k, options: { bold: true } }, { text: " score" }], xo, cy - 0.2, outW, 0.4, {});
@@ -648,7 +683,7 @@ function numBadge(n, x, cy) {      // red circle (the red of the summary box), w
     fontFace: FONT, fontSize: TS.body, bold: true, color: WHITE, align: "center", valign: "middle", margin: 0, objectName: nm("Step number " + n) });
 }
 const STEPS = [[1, "Fine-tuning overfits after epoch 7"], [2, "Freezing BERT works as well"],
-  [3, "Final pipeline: a frozen encoder and four ridge regression heads"]];
+  [3, "Final pipeline: a frozen encoder and one ridge regression per trait"]];
 const SUBHEAD = "Replicated model: Personality BERT (Jain et al., 2022), as used by Zhang et al. (2026)";
 const LANES = ["H", "X", "A", "C"];
 // Step 3, below: the three frozen encoders, one line each, under one line on transfer learning.
@@ -657,7 +692,7 @@ const ENC_ROWS = [
   [COL.mpnet, "all-mpnet-base-v2", "sentence transformer: one vector sums up a whole text (Reimers & Gurevych, 2019)"],
   [COL.sb, "SurveyBot3000", "all-mpnet-base-v2, trained further on personality items (Hommel & Arslan, 2025)"],
 ];
-const ENC_INTRO = [["Transfer learning: ", true], ["the frozen encoder is one of three pretrained models; only the heads learn from our data", false]];
+const ENC_INTRO = [["Transfer learning: ", true], ["the frozen encoder is one of three pretrained models; only the ridge regressions learn from our data", false]];
 const ER = { intro: 0.6, pitch: 0.62, chipH: 0.44 };
 const encRowsH = () => ER.intro + 3 * ER.pitch;
 const introW = () => ENC_INTRO.reduce((a, [t, b]) => a + textW(t, TS.body, b), 0);
