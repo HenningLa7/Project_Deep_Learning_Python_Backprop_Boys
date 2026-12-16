@@ -6,7 +6,7 @@ Builds `../Poster_final.pptx` (120 × 70 cm, one slide) from aggregate results o
 |---|---|
 | `build_poster.js` | Draws the whole poster: column 1 (summary, background, dataset), the middle (steps 1–3), results, conclusions, QR code |
 | `extract_numbers.py` | Reads the aggregate results files of the repository and writes `poster_numbers.json` |
-| `poster_numbers.json` | The numbers on the poster: learning curves and validation MSE of R04, R37, R06 (`replication/results`), test scores of the frozen encoders (`frozen_encoders/results`) |
+| `poster_numbers.json` | The numbers on the poster: learning curves and validation MSE of R04, R37, R06 (`replication/results`), test scores of the frozen encoders (`frozen_encoders/results`), and their 95 % bootstrap CIs of r (`frozen_encoders/results/test_ci.csv`, R40; the poster uses them for the mean of the four traits, the traits get Fisher z CIs) |
 | `aptos_widths.json` | Glyph widths of the Aptos font, used to size labels and boxes |
 | `uva_logo.png` | University of Amsterdam logo |
 | `package.json` | The Node.js packages the script needs |

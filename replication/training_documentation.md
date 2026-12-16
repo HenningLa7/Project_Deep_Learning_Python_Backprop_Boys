@@ -25,6 +25,10 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R40 | 2026-12-15 | 95 % bootstrap CIs of the final test scores (R29–R36, R38–R39; the same models refitted, no new test evaluation) | `frozen_encoders/test_ci.py` | – (10,000 bootstrap samples) | 79 s | – (test CIs, see R40) | – | done |
+| R39 | 2026-12-13 | **Final test:** Lunaria construct vector (2,560) + ridge, **self-reports** (as R27) | `frozen_encoders/probe.py lunaria_construct --target self --final` | – (no seeds, no epochs) | seconds | **test 0.439** (self; val 0.332; test baseline 0.478) | test 0.404 / 0.630 / 0.437 / 0.286 | done (logged on 2026-12-15 from the results file) |
+| R38 | 2026-12-13 | **Final test:** Lunaria construct vector (2,560) + ridge (as R23) | `frozen_encoders/probe.py lunaria_construct --final` | – (no seeds, no epochs) | seconds | **test 0.166** (val 0.150; test baseline 0.232) | test 0.177 / 0.204 / 0.164 / 0.120 | done (logged on 2026-12-15 from the results file) |
+| R37 | 2026-12-13 | Personality BERT, lower 8 layers + embeddings frozen, 20 epochs (R05 with the same length as R04 and R06) | `--seeds 1 --epochs 20 --frozen-layers 8`, in `screen` | 1 × 20 | 164 min | **0.166** (1 seed) | 0.152 / 0.168 / 0.157 / 0.188 | done |
 | R36 | 2026-12-11 | **Final test:** frozen all-mpnet-base-v2, whole answer + ridge, **self-reports** (as R15) | `frozen_encoders/probe.py mpnet_full --target self --final` | – (no seeds, no epochs) | seconds | **test 0.461** (self; val 0.343; test baseline 0.478) | test 0.413 / 0.640 / 0.475 / 0.315 | done |
 | R35 | 2026-12-11 | **Final test:** frozen all-mpnet-base-v2, whole answer + ridge (as R13) | `frozen_encoders/probe.py mpnet_full --final` | – (no seeds, no epochs) | seconds | **test 0.180** (val 0.171; test baseline 0.232) | test 0.186 / 0.203 / 0.178 / 0.151 | done |
 | R34 | 2026-12-11 | **Final test:** frozen BERT, mean vector + ridge, **self-reports** (as R10) | `frozen_encoders/probe.py bert_base_mean --target self --final` | – (no seeds, no epochs) | seconds | **test 0.463** (self; val 0.331; test baseline 0.478) | test 0.438 / 0.646 / 0.446 / 0.324 | done |
@@ -60,7 +64,7 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 | R04 | 2026-12-03/04 | Personality BERT, head init = training mean | full run, in `screen` | 4 × 20 (5th seed stopped) | ~4.4 h per seed | **0.174** ± 0.006 | 0.172 / 0.176 / 0.163 / 0.183 | done (stopped after 4 of 5 seeds) |
 | R01–R03 | 2026-12-03 | Personality BERT (spec) | `--smoke`, full run | – | – | – | – | failed (memory, head offset, terminal closed) |
 
-## Conclusions so far (after R36, 2026-12-11)
+## Conclusions so far (after R40, 2026-12-15)
 
 1. **The replication works.** Our reconstruction of Personality BERT (shared BERT-base encoder, [CLS] → one linear
    head per trait, one question per trait) trains end to end on a Mac CPU in ~4.4 h per seed. Two fixes were
@@ -137,6 +141,16 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
     (R² 0.08 vs 0.03), and on all four observer traits. On the self-reports MPNet is no better than frozen BERT
     (0.461 vs 0.463); on the observer ratings it is a little better (0.180 vs 0.194). So conclusion 12 holds on
     data no model was chosen on.
+16. **With 95 % CIs, the main findings hold; the fine ones do not (R40, paired bootstrap, 130 test participants).**
+    The CI of a single model's mean test MSE is wide (about ±0.03), so the CIs of most models overlap. The paired
+    differences are much narrower (same participants in every model), and they show: every observer model beats
+    the mean baseline; the survey-trained encoders beat their base model (SurveyBot3000 − MPNet: observer −0.020
+    [−0.032, −0.008], self −0.023 [−0.038, −0.008]) and frozen BERT; Lunaria and SurveyBot3000 tie (observer
+    +0.002 [−0.011, 0.015], self 0.000 [−0.013, 0.013]). On the self-reports only the survey-trained models beat
+    the baseline (MPNet −0.017 [−0.037, 0.003] and frozen BERT −0.015 [−0.035, 0.003] do not). Observer ratings
+    are predicted far better than self-reports (mean R² 0.27 [0.18, 0.33] vs 0.08 [0.03, 0.11], SurveyBot3000).
+    Not decidable with 130 participants: Lunaria vs SurveyBot3000, most single-trait differences between models,
+    and the comparison with Zhang et al.'s mean (no CI reported; 0.187 lies inside Lunaria's CI).
 
 **Next steps**
 
@@ -213,6 +227,115 @@ Template:
 ```
 
 ## Runs
+
+### R40: 95 % bootstrap CIs of the final test scores, 2026-12-15
+
+- **Why:** the test scores are single numbers from 130 participants. The CIs show which differences between the
+  models hold beyond the choice of test participants.
+- **Command:** `python frozen_encoders/test_ci.py`
+- **What it does:** refits the ten final models (R29–R36, R38–R39) exactly as `probe.py --final` did and checks
+  that the alpha and the test MSE equal the saved ones (all ten did, otherwise the script stops), so these are
+  the same predictions, not a new test evaluation. Then 10,000 bootstrap samples of the 130 test participants,
+  the same samples for every model, trait and target (paired); 95 % CI = 2.5th to 97.5th percentile. The CIs
+  cover the choice of test participants only; the fitted models are held fixed.
+- **Machine / time:** Mac, CPU only; 79 s.
+- **Results files:** `frozen_encoders/results/test_ci.csv` (MSE, r and R² with CI per model, trait and mean),
+  `test_ci_differences.csv` (MSE difference of every pair of models, per trait and mean, with CI)
+- **Test MSE with 95 % CI (130 participants):**
+
+  | Run | Target | Model | H | X | A | C | mean | mean R² |
+  |---|---|---|---|---|---|---|---|---|
+  | R29 | observer | Lunaria items + ridge | 0.175 [0.139, 0.213] | 0.188 [0.133, 0.251] | 0.164 [0.129, 0.202] | 0.120 [0.083, 0.161] | 0.162 [0.135, 0.191] | 0.268 [0.175, 0.334] |
+  | R38 | observer | Lunaria construct + ridge | 0.177 [0.141, 0.215] | 0.204 [0.146, 0.271] | 0.164 [0.129, 0.201] | 0.120 [0.086, 0.160] | 0.166 [0.139, 0.196] | 0.253 [0.163, 0.315] |
+  | R31 | observer | SurveyBot3000, whole answer + ridge | 0.172 [0.136, 0.211] | 0.167 [0.125, 0.215] | 0.158 [0.122, 0.199] | 0.143 [0.106, 0.183] | 0.160 [0.136, 0.186] | 0.269 [0.182, 0.328] |
+  | R35 | observer | all-mpnet-base-v2, whole answer + ridge | 0.186 [0.149, 0.226] | 0.203 [0.143, 0.276] | 0.178 [0.135, 0.229] | 0.152 [0.114, 0.193] | 0.180 [0.150, 0.213] | 0.185 [0.098, 0.250] |
+  | R32 | observer | frozen BERT, mean vector + ridge | 0.188 [0.150, 0.227] | 0.219 [0.157, 0.289] | 0.199 [0.154, 0.248] | 0.170 [0.127, 0.219] | 0.194 [0.163, 0.228] | 0.120 [0.024, 0.187] |
+  | | observer | Mean baseline (test) | 0.212 [0.169, 0.258] | 0.297 [0.221, 0.384] | 0.208 [0.167, 0.254] | 0.211 [0.163, 0.266] | 0.232 [0.196, 0.272] | −0.039 |
+  | | observer | Zhang et al. (2026), Table 5 (no CI) | 0.117 | 0.292 | 0.090 | 0.250 | 0.187 | |
+  | R30 | self | Lunaria items + ridge | 0.411 [0.326, 0.501] | 0.639 [0.509, 0.779] | 0.425 [0.330, 0.528] | 0.278 [0.212, 0.352] | 0.438 [0.373, 0.507] | 0.085 [0.034, 0.117] |
+  | R39 | self | Lunaria construct + ridge | 0.404 [0.321, 0.493] | 0.630 [0.500, 0.769] | 0.437 [0.339, 0.544] | 0.286 [0.221, 0.359] | 0.439 [0.374, 0.509] | 0.079 [0.032, 0.107] |
+  | R33 | self | SurveyBot3000, whole answer + ridge | 0.415 [0.327, 0.509] | 0.608 [0.481, 0.742] | 0.442 [0.341, 0.552] | 0.286 [0.223, 0.355] | 0.438 [0.372, 0.507] | 0.078 [0.032, 0.105] |
+  | R36 | self | all-mpnet-base-v2, whole answer + ridge | 0.414 [0.324, 0.510] | 0.640 [0.502, 0.786] | 0.475 [0.361, 0.602] | 0.315 [0.248, 0.389] | 0.461 [0.391, 0.536] | 0.027 [−0.030, 0.064] |
+  | R34 | self | frozen BERT, mean vector + ridge | 0.438 [0.346, 0.538] | 0.646 [0.512, 0.789] | 0.446 [0.347, 0.555] | 0.324 [0.251, 0.406] | 0.463 [0.395, 0.535] | 0.021 [−0.031, 0.056] |
+  | | self | Mean baseline (test) | 0.425 [0.337, 0.520] | 0.703 [0.562, 0.849] | 0.449 [0.348, 0.560] | 0.337 [0.260, 0.422] | 0.478 [0.408, 0.553] | −0.004 |
+
+  A few point values differ by 0.001 from the R29–R36 table: that table rounded the 4-decimal results file a
+  second time; these come from the unrounded scores.
+
+- **Which models beat the mean baseline (paired MSE difference, CI without 0):**
+
+  | Target | Model | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | observer | Lunaria items, Lunaria construct, SurveyBot3000 | yes | yes | yes | yes | yes |
+  | observer | all-mpnet-base-v2 | no | yes | yes | yes | yes |
+  | observer | frozen BERT | no | yes | no | yes | yes |
+  | self | Lunaria items, Lunaria construct, SurveyBot3000 | no | yes | no | yes | yes |
+  | self | all-mpnet-base-v2, frozen BERT | no | yes | no | no | no |
+
+- **What we learned:** see conclusion 16. Caution: 30 pairwise comparisons of the mean (15 per target) were
+  made, so a "clear" difference whose CI ends right next to 0 is weak evidence: Lunaria items − MPNet (observer
+  [−0.035, −0.001], self [−0.043, −0.002]), MPNet − frozen BERT (observer [−0.027, −0.001]), MPNet − Lunaria
+  construct (self [+0.001, +0.042]).
+- **Status:** done.
+
+### R38–R39: final test runs of the Lunaria construct vector, 2026-12-13
+
+- **What:** the test set scored once with `probe.py lunaria_construct --final` (R38, observer) and
+  `--target self --final` (R39), the same models as R23 and R27. Logged on 2026-12-15 from the results files
+  `frozen_encoders/results/lunaria_construct_<observer|self>_final_scores.csv`; run after R29–R36, whose test
+  scores were already known.
+- **Test MSE:** observer 0.166 (H / X / A / C 0.177 / 0.204 / 0.164 / 0.120; r 0.536, R² 0.253), self 0.439
+  (0.404 / 0.630 / 0.437 / 0.286; r 0.292, R² 0.079). CIs in R40.
+- **Status:** done.
+
+### R37: lower 8 layers frozen, 20 epochs, 2026-12-13 18:10
+
+- **Why:** R05 ran 10 epochs only, R04 and R06 ran 20. With the same length, the four frozen-layer variants (0, 8,
+  11 and 12 of 12 layers frozen: R04, R37, R06, R08) can be compared directly. R05's validation loss was still
+  falling at epoch 9.
+- **Branch / commit:** `r37-frozen8-20epochs`; script unchanged.
+- **Command:** inside `screen`, `python replication/replication_script.py --seeds 1 --epochs 20 --frozen-layers 8`
+- **Changed vs. R05:** 20 epochs instead of 10. Unchanged: seed 0, embeddings and the lower 8 of 12 encoder layers
+  frozen (28.9 M of 109.5 M parameters trainable), heads, [CLS], learning rate 1e-5, batch 1 × 32 accumulation
+  steps, best-epoch selection.
+- **Machine / time:** Mac, CPU only; 164 min (~8.2 min per epoch).
+- **Results files:** `replication/results/2026-12-13_1810_scores.csv`, `_r_r2.csv`, `_history.csv`, `_curves.png`,
+  `_vs_zhang.csv`
+- **Validation MSE at the best epoch (64 participants):**
+
+  | Seed | Best epoch | H | X | A | C | mean |
+  |---|---|---|---|---|---|---|
+  | 0 | 13 | 0.152 | 0.168 | 0.157 | 0.188 | **0.166** |
+  | R05, 10 epochs, seed 0 | 9 | 0.155 | 0.178 | 0.167 | 0.191 | 0.173 |
+  | R04, mean of 4 seeds | 7 (3 of 4) | 0.172 | 0.176 | 0.163 | 0.183 | 0.174 |
+  | Mean baseline | | 0.196 | 0.282 | 0.222 | 0.190 | 0.223 |
+
+- **Validation r and R² at the best epoch (64 participants):** one seed, so no SD; optimistic, because the best
+  epoch is chosen on the same participants.
+
+  | | H | X | A | C | mean |
+  |---|---|---|---|---|---|
+  | r | 0.455 | 0.637 | 0.537 | 0.251 | 0.470 |
+  | R² | 0.198 | 0.405 | 0.282 | −0.000 | 0.221 |
+  | Mean baseline R² | −0.036 | −0.000 | −0.013 | −0.010 | −0.015 |
+
+- **Learning curves (1 seed):**
+
+  ![Learning curves of R37](results/2026-12-13_1810_curves.png)
+
+- **What we learned:**
+  - Lowest validation mean of the BERT runs so far (0.166; R05 0.173, R04 0.174 ± 0.006, frozen R08 0.171, R06
+    0.176 ± 0.001), but one seed only, and the gap to the others is about one seed SD of R04: not a clear
+    improvement.
+  - The longer run found a slightly better epoch: the validation loss per trait stays at ~0.173 over epochs 9–12,
+    reaches 0.166 at epoch 13, then rises again (0.177 at epoch 20) while the training loss keeps falling (0.124 at
+    epoch 13, 0.086 at epoch 20). Overfitting starts after epoch 13, later and weaker than in R04 (training loss
+    ~0.025 at epoch 20).
+  - C stays at the mean baseline (0.188 vs 0.190, R² 0.00), as in R05 (0.191).
+  - Preview against Zhang et al. (our validation vs their test set, 95 % bootstrap CI): no clear difference on the
+    mean (0.166 vs 0.187), H and C; ours lower on X (0.168 vs 0.292), higher on A (0.157 vs 0.090). Same pattern
+    as R05.
+- **Status:** done.
 
 ### R29–R36: final test runs of the frozen models, 2026-12-11
 

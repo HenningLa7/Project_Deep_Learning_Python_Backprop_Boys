@@ -1,0 +1,6 @@
+,ours,ci_low,ci_high,zhang,difference,difference_percent,verdict
+H,0.152,0.1008,0.209,0.117,0.035,29.8898,no clear difference (Zhang inside our CI)
+X,0.1678,0.1191,0.2271,0.292,-0.1242,-42.5503,ours lower (better)
+A,0.157,0.1016,0.2178,0.09,0.067,74.4922,ours higher (worse)
+C,0.1883,0.1321,0.2507,0.25,-0.0617,-24.6737,no clear difference (Zhang inside our CI)
+mean,0.1663,0.1356,0.1997,0.187,-0.0207,-11.0852,no clear difference (Zhang inside our CI)
