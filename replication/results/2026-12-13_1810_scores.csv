@@ -1,0 +1,2 @@
+seed,target,epochs,frozen_layers,best_epoch,minutes,val_H,val_X,val_A,val_C,val_mean,val_r_H,val_r_X,val_r_A,val_r_C,val_r_mean,val_r2_H,val_r2_X,val_r2_A,val_r2_C,val_r2_mean
+0,observer,20,8,13,163.7,0.152,0.1678,0.157,0.1883,0.1663,0.4551,0.6367,0.5366,0.2507,0.4698,0.1984,0.4048,0.2822,-0.0002,0.2213
