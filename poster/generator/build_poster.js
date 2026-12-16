@@ -7,8 +7,8 @@
 //               2 freezing BERT works as well (validation MSE with 12, 4, 1 or 0 trained encoder layers)
 //               3 final pipeline (one applicant: 4 answers -> frozen encoder -> mean pooling -> one ridge regression
 //                 per trait -> 4 scores) and the three frozen encoders (transfer learning)
-//   column 3  results on the test set (Pearson r with 95 % CI per trait, observer ratings and self-reports; test MSE
-//             next to Zhang et al.),
+//   column 3  results on the test set (Pearson r with 95 % CI per trait and for the mean, observer ratings and
+//             self-reports; test MSE next to Zhang et al.),
 //             conclusions and a QR code to the references
 // Thick black arrows give the reading order: data -> 1 -> 2 -> 3 -> results.
 //
@@ -419,22 +419,21 @@ async function resultsColumn() {
       const values = rValues(D.results[`${key}_${target}`]);
       values.forEach((r, c) => {
         const cy = chTop + c * rH + bt * BAR_GAP_PCT / 200 + (m + 0.5) * bt;
-        let right = Math.max(r, 0);                   // where the value label starts
-        if (c < 4) {                                  // the four traits; the mean (c = 4) has no interval
-          const [lo, hi] = rInterval(D.results[`${key}_${target}`][`test_r_${["H", "X", "A", "C"][c]}`]);
-          hline(vx(x, lo), vx(x, hi), cy, INK, 1.5);
-          for (const v of [lo, hi]) vline(vx(x, v), cy - 0.09, cy + 0.09, INK, 1.5);
-          right = Math.max(right, hi);
-        }
+        // the four traits (c = 0..3): Fisher z from r and n; the mean (c = 4): bootstrap CI (see rInterval below)
+        const res = D.results[`${key}_${target}`];
+        const [lo, hi] = c < 4 ? rInterval(res[`test_r_${["H", "X", "A", "C"][c]}`]) : res.test_r_ci.mean;
+        hline(vx(x, lo), vx(x, hi), cy, INK, 1.5);
+        for (const v of [lo, hi]) vline(vx(x, v), cy - 0.09, cy + 0.09, INK, 1.5);
+        const right = Math.max(r, 0, hi);             // where the value label starts
         T(fmtR(r), vx(x, right) + 0.07, cy - 0.17, 0.6, 0.34, {});
       });
     });
     for (const v of [0, 0.2, 0.4, 0.6, 0.8]) T(v === 0 ? "0" : v.toFixed(1), vx(x, v) - 0.4, chTop + chH + 0.04, 0.8, 0.34, { align: "center" });
   }
   vline(chX1 + chW + CHGAP / 2, top + 0.8, chTop + chH + 0.35, HAIR, 1.25);
-  // axis title, and below it (smaller) why the mean has no confidence interval
+  // axis title, and below it (smaller) how the CI of the mean was made
   T("Pearson r between predicted and actual test scores, with 95% CI", chX1 - 0.6, chTop + chH + 0.38, chW * 2 + CHGAP + 0.75, 0.36, { align: "center" });
-  T("Mean: no CI (the four r share the same test sample)", chX1 - 0.6, chTop + chH + 0.74, chW * 2 + CHGAP + 0.75, 0.3,
+  T(MEAN_CI_NOTE, chX1 - 0.6, chTop + chH + 0.74, chW * 2 + CHGAP + 0.75, 0.3,
     { align: "center", fontSize: TS.ref });
   const nlY = RES_BOTTOM - 0.72, nx0 = R.x + 2.2, nx1 = R.x + R.w - 0.75, vmin = 0.15, vmax = 0.24;
   const NX = v => nx0 + (v - vmin) / (vmax - vmin) * (nx1 - nx0);
@@ -592,8 +591,11 @@ const BAR_GAP_PCT = 55;              // gap between two categories, in % of one 
 const rValues = r => ["H", "X", "A", "C", "mean"].map(t => Math.round(r[`test_r_${t}`] * 100) / 100);
 const rSeries = target => MODELS.map(([key, name]) => ({ name, labels: ["H", "X", "A", "C", "Mean"], values: rValues(D.results[`${key}_${target}`]) }));
 // 95 % confidence interval of one Pearson r on the test set (Fisher z), from r and n alone.
-// The mean of the four traits gets none: its four r come from the same 130 people, so they are not independent.
+// The mean of the four traits has no such formula: its four r come from the same 130 people, so they are not
+// independent. Its CI is the percentile bootstrap of frozen_encoders/test_ci.py (R40; test_r_ci in poster_numbers.json):
+// 10,000 resamples of the 130 test participants, the same resample for all four traits, the four r averaged in each.
 const N_TEST = 130;
+const MEAN_CI_NOTE = "CI of the mean: bootstrap, 10,000 resamples of the 130 test participants (all four traits resampled together)";
 function rInterval(r) {
   const z = Math.atanh(r), half = 1.959964 / Math.sqrt(N_TEST - 3);
   return [Math.tanh(z - half), Math.tanh(z + half)];
