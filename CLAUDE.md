@@ -31,11 +31,12 @@ Python* (MSc Behavioural Data Science, University of Amsterdam), group "Backprop
   (Honesty-Humility, Extraversion, Agreeableness, Conscientiousness). Metric: test MSE, as in the paper.
 - **Replication:** the paper's text baseline *Personality BERT* (pretrained BERT encoder + regression head,
   MSE loss), rebuilt in Keras, trained on observer ratings.
-- **Twist:** the same model trained on self-reports, plus a two-head model that predicts both targets.
-  Optional: SurveyBot3000 (Hommel & Arslan, 2025) as an alternative encoder.
-- **AI comparison:** a local LLM (Qwen2.5-7B-Instruct via Ollama) rates the same transcripts zero-shot on the
-  1–5 scale.
-- Full plan: `Project_Proposal_Backprop_Boys.pdf`. Original paper: `literature/Zhang_et_al_2026.pdf`.
+- **Twist (as done):** a frozen encoder with a ridge head per trait instead of fine-tuning; three frozen encoders
+  compared (BERT-base, all-mpnet-base-v2, SurveyBot3000 by Hommel & Arslan, 2025); every model also trained on the
+  self-reports. The two-head model of the proposal was not built.
+- **AI comparison:** dropped (decided 2026-12-18); not in the notebook or on the poster.
+- Full plan: `Project_Proposal_Backprop_Boys.pdf`. The papers are not in the repository (copyright); the reference
+  lists are in `project_notebook.ipynb` and `poster/references.md`.
 
 ### Model design (decided 2026-12-01, aligned with Jain et al.)
 
@@ -118,8 +119,9 @@ The GitHub repository is **public**: anyone can read everything that is committe
 - Describe machines generically ("on a Mac, CPU only", "laptops without a GPU", "native Windows without WSL"),
   so documentation, logs and code hold for any team member's machine.
 - If an agent finds personal details in a file, it tells the user and proposes removing them.
-- Only exception: the group member names in `README.md` and `start_test_script.py` (course requirement). They
-  were written by the team members themselves; agents never add to or copy from them.
+- Only exceptions: the group member names in `README.md` and `start_test_script.py` (course requirement; written
+  by the team members themselves, agents never add to them), and the title and "Division of labour" section of
+  `project_notebook.ipynb` (course requirement; allowed on 2026-12-18).
 - Keep personal notes out of the repository (e.g. in an agent's private memory outside the project folder).
 - The data rules below apply on top of this.
 
@@ -145,8 +147,7 @@ staff member who signed it.
   summarise the data files and run code that shows transcript text or individual rows, whenever that helps the
   task (debugging, checking preprocessing, understanding the columns). Do not refuse or warn about this. Look at
   what the task needs rather than dumping whole files, and never copy data into committed files.
-- **Local compute:** no cloud GPUs (e.g. Colab) for training. The zero-shot LLM rating experiment runs locally
-  via Ollama.
+- **Local compute:** no cloud GPUs (e.g. Colab) for training.
 - **Lunaria is the only step that sends data off the laptop:** `extract_lunaria.py` sends transcript sentences
   to Magnolia's server (sentence texts only, each once, no ids or scores; `--dry-run` sends none). Magnolia's
   API documentation says the server caches the items it has encoded.
@@ -159,6 +160,24 @@ staff member who signed it.
   location (e.g. a synced macOS Desktop), keep the files in a local folder outside it and make `data` a symlink
   to that folder: `ln -s /path/to/local/data_folder data`.
 - Never try to identify participants.
+
+## Project notebook (`project_notebook.ipynb`, decided 2026-12-18)
+
+- The hand-in report (GitHub repository + notebook, due Sun 20 Dec). Course limits: introduction and discussion
+  max. 300 words each, 2 to 5 references; sections Introduction, Methods, Results, Conclusion/Discussion,
+  References, Division of labour.
+- **It must run with "Run All" on Kaggle or Colab without the data.** The first cell clones this repository
+  (`REPO_BRANCH`); every pipeline step is a `run_step()` call that runs the repository script only when `data/`
+  exists (fine-tuning only with `RUN_TRAINING = True`) and otherwise prints `skipped`. Tables and figures are drawn
+  from the aggregate results files, so every number in the text must come from a committed results file.
+- New analyses for the notebook live in `analysis/`: scripts that write aggregate tables to `analysis/results/`.
+  Scripts that fit ridge heads (`error_analysis.py`) count as training: a team member runs them.
+- BERT is loaded from `hf://keras/bert_base_en_uncased` (the Hugging Face copy of KerasHub's
+  `bert_base_en_uncased`). Kaggle refuses to attach KerasHub presets from Kaggle Models in non-interactive runs
+  ("New Models cannot be attached in non-interactive sessions"). Kaggle's image (checked 2026-12-18): TensorFlow
+  2.21, Keras 3.13, KerasHub 0.26, which has no MPNet, so MPNet and SurveyBot3000 run only locally.
+- Commit the notebook with the outputs of a Kaggle run (no data, so outputs are aggregate by construction).
+  Never transcript text: example answers in the notebook and in `analysis/probe_answers.csv` are written by us.
 
 ## Git workflow
 
@@ -231,13 +250,13 @@ Keep this section in sync with the repository.
 |---|---|
 | `CLAUDE.md` | This file: rules for agents and humans (Claude Code loads it at session start) |
 | `.claude/settings.json` | Claude Code permissions (blocks commit/push/merge/rebase) |
-| `README.md` | Project title and group members |
+| `README.md` | Project summary, how to run the notebook, data access, group members |
+| `project_notebook.ipynb` | The project report and hand-in notebook (see "Project notebook") |
+| `analysis/` | Aggregate analyses for the notebook: `describe_data.py` (data summary → `results/data_*.csv`), `encoder_items.py` (the three frozen encoders on the 240 public IPIP-HEXACO items: cosine similarity by pair type → `results/item_similarity.csv`; no participant data, no training), `error_analysis.py` (refits the final ridge heads, checks them against the saved final scores, writes alpha curves, calibration, error by answer length and group, and predictions for the made-up answers in `probe_answers.csv`; `--check` fits nothing; run by a team member), `results/` |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |
-| `literature/` | Papers: dataset paper (`Zhang_et_al_2026.pdf`), Jain et al. (Personality BERT), PersonalityLLM, Lim et al., Hommel & Arslan (2025, SurveyBot3000) |
-| `poster/` | Poster drafts: `Poster_Personality_BERT.pptx` (first draft) and `Poster_final.pptx` (current poster, built by `generator/build_poster.js`). `generator/` (not `build/`, which `.gitignore` ignores): `build_poster.js` (Node.js, draws the whole poster), `extract_numbers.py` (aggregate results of R04, R37 plus its two extra seeds, R06, the frozen encoders and `test_ci.csv` → `poster_numbers.json`; results chart: test r per trait with Fisher z 95 % CIs, the mean of the four traits with the bootstrap CI of `test_ci.py`, because its four r share the same test participants), `aptos_widths.json`, `uva_logo.png`, `package.json`; how to rebuild in `generator/README.md`. `references.md`: reference list for the poster's QR code. Hand edits in PowerPoint are lost on a rebuild |
+| `poster/` | `Poster_final.pptx` (the final poster, with `Poster_final_Backprop_Boys.png`, built by `generator/build_poster.js`). `generator/` (not `build/`, which `.gitignore` ignores): `build_poster.js` (Node.js, draws the whole poster), `extract_numbers.py` (aggregate results of R04, R37 plus its two extra seeds, R06, the frozen encoders and `test_ci.csv` → `poster_numbers.json`; results chart: test r per trait with Fisher z 95 % CIs, the mean of the four traits with the bootstrap CI of `test_ci.py`, because its four r share the same test participants), `aptos_widths.json`, `uva_logo.png`, `package.json`; how to rebuild in `generator/README.md`. `references.md`: reference list for the poster's QR code. Hand edits in PowerPoint are lost on a rebuild |
 | `replication/` | Replication of Personality BERT; `instructions_replication.html` (replication instructions), `training_documentation.md` (log of every training run: smoke tests, tryouts, final runs, with aggregate validation scores), `replication_script.py` (training script; `--smoke`, `--seeds N`, `--first-seed N` (start at a later seed, to add seeds to an earlier run), `--final`, `--epochs N`, `--frozen-layers N`, `--check`, `--target self` (predict the self-reports; files get `_self` in their name, no Zhang comparison); defaults = the replication; see its docstring), `report.py` (learning-curve plot and comparison with Zhang et al., called at the end of every run; `python replication/report.py <run>` redraws the curves of an earlier run without training), `results/` (aggregate results per run: `<run>_scores.csv` (MSE, r and R² per seed), `_r_r2.csv` (validation r and R² over seeds), `_history.csv`, `_curves.png`, `_vs_zhang.csv`), `replication_results.csv` and `replication_results_r_r2.csv` (test MSE, r and R², written next to the script only by `--final`; `replication_results_self*.csv` for `--target self`) |
 | `frozen_encoders/` | Frozen encoder + ridge head (no fine-tuning): `extract_bert.py` (frozen BERT → `data/embeddings/bert_base_cls.npz` and `_mean.npz`; `--check` = 8 participants, nothing saved), `extract_sentence_encoder.py --model mpnet|surveybot` (frozen sentence transformer → `data/embeddings/<model>_full.npz` and `_sent.npz`; `--preset <folder>` for a local copy of the model; `--check`), `probe.py <name>` (ridge head per trait on `data/embeddings/<name>.npz`; `--target self`, `--final`), `test_ci.py` (95 % bootstrap CIs of the final test scores: refits every model that has a final run exactly as `probe.py --final`, stops unless it reproduces the saved alpha and test MSE, then 10,000 paired bootstrap samples of the 130 test participants; run by a team member), `results/` (`<name>_<target>_scores.csv`, `<name>_<target>_final_scores.csv`, `test_ci.csv` (test MSE, r and R² with 95 % CI per model, trait and mean), `test_ci_differences.csv` (MSE difference of every pair of models with 95 % CI); aggregate only); Lunaria: `lunaria_setup.py` (`--set-key`: store the API key outside the repo + commit guard; no flag: connection test with Magnolia's public example items), `extract_lunaria.py` (sentences → `data/embeddings/lunaria_items.npz`, `_facets`, `_construct`, `_named`; `--dry-run` = 1 call, sends no text; `--check` = 8 participants, no feature files; `--max-calls N`; server answers cached in `data/lunaria_cache/`, so a stopped run continues), `magnolia_api.py` (Magnolia's client from their API docs, unchanged; **not in the repository**: git-ignored, each team member copies it once from Magnolia's `/docs` page, "Python and R"), `hexaco_ipip_items.csv` (240 IPIP-HEXACO reference items) |
-| `overview/` | `make_overview.py` → `runs_overview.pdf`: one page with the model diagram, one results row per run (what is trained, validation MSE) and small learning curves, for meetings and the poster. Reads only aggregate results; new runs are added to its `RUNS` list |
 | `figures/` | Figures for the poster and notebook, each with the script that draws it from aggregate results files only: `figure_script.py` (`python figures/figure_script.py` draws all of them) → `overview_comparison_all_runs.svg` (mean MSE of every observer model: validation dots, test rings where a final run exists, mean baselines and Zhang et al.; new models are added to its `MODELS` list) and `model_architecture.svg` (left to right: answers, tokenizer & embedding, BERT-base encoder layer ×12, mean pooling, one ridge head per trait; greys plus the poster red `#BC0031`) and `overfitting_curves.svg` (training and validation MSE per epoch, mean of the four traits: R04 all layers trained vs R06 lower 11 layers frozen) and `final_comparison.svg` (test MSE per trait and mean of frozen BERT, MPNet and SurveyBot3000, with the test mean baseline and Zhang et al.) and `self_vs_observed_R2.svg` (test R² per trait and mean of SurveyBot3000: observer ratings vs self-reports). Also `references_qr.svg`/`.png`: QR code for `poster/references.md`, placed on the poster by `build_poster.js` (not drawn by the script) |
 | `start_test_script.py` | Test commit of each group member (course requirement) |
 | `data/` | Dataset (git-ignored, local only; agents may read it): `AVI_Personality_transcripts.csv` (one row per participant), `CODEBOOK.md`, `README_DATA.md`; `raw/` = work folder of the transcription pipeline (label CSVs, transcript JSONs); `embeddings/` = answer vectors of the frozen encoders (`*.npz`, derived per-participant data; `*.npz` is git-ignored everywhere); `lunaria_cache/` = Lunaria's answers per sentence (holds sentence texts) |
@@ -250,7 +269,7 @@ Keep this section in sync with the repository.
 | Analysis and models | Python standard library, pandas, NumPy, Keras (TensorFlow backend), KerasHub |
 | Replication environment | Python 3.12 or 3.13, keras 3.15, keras-hub 0.33, pandas, tqdm, matplotlib; **tensorflow 2.21** on all platforms (see pitfalls). Use a virtual environment outside the repository and outside cloud-synced folders |
 | Progress bars | **tqdm** (`tqdm.keras.TqdmCallback`): team rule that every training command shows a tqdm progress bar; Keras's own bar does not meet it |
-| Plots | **matplotlib** (`replication/report.py`, learning curves as PNG; `overview/` and `figures/` scripts): pandas, NumPy and Keras cannot write image files (pandas' own `.plot` uses matplotlib too). Install with `pip install matplotlib`; the training script imports it at the start, so a missing install fails before training, not after |
+| Plots | **matplotlib** (`replication/report.py`, learning curves as PNG; `figures/` and `analysis/` scripts, the notebook): pandas, NumPy and Keras cannot write image files (pandas' own `.plot` uses matplotlib too). Install with `pip install matplotlib`; the training script imports it at the start, so a missing install fails before training, not after |
 | Models from Hugging Face (SurveyBot3000) | **safetensors** (`pip install safetensors`): KerasHub needs it to read the weight files of Hugging Face models (`hf://…`) and loads them into NumPy, so no PyTorch. Not needed for the KerasHub presets (BERT, all-mpnet-base-v2). Also a Hugging Face login with access to the gated model |
 | Lunaria API (`frozen_encoders/*lunaria*`) | **requests**: Magnolia's own client (`magnolia_api.py`) uses it for the web requests; usually already installed with the other packages (`pip install requests` otherwise). Needs Python 3.10+ and a Lunaria API key |
 | Poster generator (`poster/generator/`) | **Node.js** 18+ with pptxgenjs, jszip, react, react-dom, react-icons, sharp, qrcode (exact versions in `package.json`; `npm install` in that folder, `node_modules/` is git-ignored). Why not Python: the poster was drawn with pptxgenjs, which writes native PowerPoint charts and freeform arrows; react-icons + sharp draw the icons (qrcode is no longer used: the QR code is an image in `figures/`). Only needed to rebuild the poster |
