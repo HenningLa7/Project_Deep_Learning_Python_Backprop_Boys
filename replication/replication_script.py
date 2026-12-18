@@ -25,6 +25,8 @@ Log every run in training_documentation.md.
 Variants (the defaults reproduce the replication: observer ratings, nothing frozen, 20 epochs):
     --target self       predict the self-reports (H_self, ...) instead of the observer ratings (p_H_observer, ...);
                         the run's files get "_self" in their name, e.g. 2026-12-09_1030_self_scores.csv
+    --first-seed N      start at the Nth seed of the list instead of the first (default 0), so extra seeds
+                        do not repeat earlier ones: --first-seed 1 --seeds 2 trains seeds 1 and 2
     --epochs N          train N epochs instead of 20
     --frozen-layers N   freeze the embeddings and the lower N of BERT's encoder layers (0 = nothing frozen)
     --check             no training: build the model, print trainable vs. frozen parameters, one forward pass
@@ -94,6 +96,9 @@ parser.add_argument("--smoke", action="store_true",
                     help=f"quick end-to-end check: {SMOKE_TRAIN} training participants, 1 epoch, 1 seed")
 parser.add_argument("--seeds", type=int, default=len(SEEDS),
                     help=f"how many of the seeds {SEEDS} to run (default: all)")
+parser.add_argument("--first-seed", type=int, default=0,
+                    help=f"index in {SEEDS} of the first seed to run (default: 0); use it to add seeds "
+                         f"to an earlier run, e.g. --first-seed 1 --seeds 2 runs seeds 1 and 2")
 parser.add_argument("--final", action="store_true",
                     help="also score the test set; this is the final evaluation, run it only once")
 parser.add_argument("--epochs", type=int, default=EPOCHS,
@@ -110,8 +115,10 @@ if args.smoke and args.final:
     parser.error("--smoke and --final cannot be combined")
 if args.check and args.final:
     parser.error("--check and --final cannot be combined")
-if not 1 <= args.seeds <= len(SEEDS):
-    parser.error(f"--seeds must be between 1 and {len(SEEDS)}")
+if args.first_seed < 0:
+    parser.error("--first-seed must be 0 or more")
+if not 1 <= args.seeds <= len(SEEDS) - args.first_seed:
+    parser.error(f"--seeds must be between 1 and {len(SEEDS) - args.first_seed} when --first-seed is {args.first_seed}")
 if args.epochs < 1:
     parser.error("--epochs must be at least 1")
 if args.frozen_layers < 0:
@@ -124,7 +131,7 @@ if args.smoke or args.check:
     seeds = SEEDS[:1]
 else:
     epochs = args.epochs
-    seeds = SEEDS[:args.seeds]
+    seeds = SEEDS[args.first_seed:args.first_seed + args.seeds]
 # The run name is the start time, e.g. "2026-12-04_1430"; it names the files in RESULTS_DIR.
 run_name = datetime.now().strftime("%Y-%m-%d_%H%M")
 if args.target == "self":
