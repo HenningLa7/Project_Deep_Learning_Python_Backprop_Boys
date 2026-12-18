@@ -41,8 +41,8 @@ OUT_FILE = Path(__file__).resolve().parent / "results" / "item_similarity.csv"
 
 def bert_vectors(items):
     """Mean-pooled frozen BERT vectors, as in extract_bert.py."""
-    preprocessor = keras_hub.models.BertTextClassifierPreprocessor.from_preset(BERT_PRESET,
-                                                                                sequence_length=MAX_TOKENS)
+    preprocessor = keras_hub.models.BertTextClassifierPreprocessor.from_preset(
+        BERT_PRESET, sequence_length=MAX_TOKENS)
     backbone = keras_hub.models.BertBackbone.from_preset(BERT_PRESET)
     _, mean_vectors = embed_answers(items, preprocessor, backbone, "bert_base_mean")
     return mean_vectors

@@ -200,7 +200,10 @@ staff member who signed it.
   when these cannot reasonably do the job, explain why, and record it in the dependency list.
 - Keras is the course framework. Do not switch the model code to PyTorch.
 - Write plain, readable code for team members who are still learning Python: clear names, short functions,
-  no clever one-liners, comments that explain *why*. Follow PEP 8.
+  no clever one-liners, comments that explain *why*. Follow PEP 8 with lines of up to 120 characters; check with
+  `python -m pycodestyle $(git ls-files '*.py')` (settings in `setup.cfg`; E402 allowed where the Keras backend or
+  the import path must be set before an import). Notebook code cells: at most 79 characters per line, so they fit
+  the width of Kaggle and Colab; that includes repository functions the notebook prints (`probe.fit_ridge`).
 - Code, comments, docstrings and documentation are in English.
 - **Reproducibility:** set random seeds, report results averaged over several seeds, keep hyperparameters in
   one visible place.
@@ -251,6 +254,7 @@ Keep this section in sync with the repository.
 | `CLAUDE.md` | This file: rules for agents and humans (Claude Code loads it at session start) |
 | `.claude/settings.json` | Claude Code permissions (blocks commit/push/merge/rebase) |
 | `README.md` | Project summary, how to run the notebook, data access, group members |
+| `setup.cfg` | `pycodestyle` settings: our coding convention (PEP 8, lines up to 120 characters) |
 | `project_notebook.ipynb` | The project report and hand-in notebook (see "Project notebook") |
 | `analysis/` | Aggregate analyses for the notebook: `describe_data.py` (data summary → `results/data_*.csv`), `encoder_items.py` (the three frozen encoders on the 240 public IPIP-HEXACO items: cosine similarity by pair type → `results/item_similarity.csv`; no participant data, no training), `error_analysis.py` (refits the final ridge heads, checks them against the saved final scores, writes alpha curves, calibration, error by answer length and group, and predictions for the made-up answers in `probe_answers.csv`; `--check` fits nothing; run by a team member), `results/` |
 | `Project_Proposal_Backprop_Boys.pdf` | Approved project proposal |

@@ -434,7 +434,8 @@ def run(client, args):
         save_npz_safely(out_file, model=np.array(model), revision=np.array(revision), **arrays)
         print(f"Saved {out_file.relative_to(REPO_DIR)}")
     print(f"Report with the results: Lunaria {model}, revision {revision}")
-    print("Next: python frozen_encoders/probe.py lunaria_facets   (and lunaria_items, lunaria_construct, lunaria_named)")
+    print("Next: python frozen_encoders/probe.py lunaria_facets   "
+          "(and lunaria_items, lunaria_construct, lunaria_named)")
 
 
 if __name__ == "__main__":

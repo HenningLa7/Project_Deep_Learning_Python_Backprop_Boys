@@ -182,8 +182,9 @@ def main():
 
     if args.check:
         for question in QUESTIONS:
+            all_finite = np.isfinite(full_file[question]).all() and np.isfinite(sent_file[question]).all()
             print(f"{question}: full {full_file[question].shape}, sent {sent_file[question].shape}, "
-                  f"all values finite: {np.isfinite(full_file[question]).all() and np.isfinite(sent_file[question]).all()}")
+                  f"all values finite: {all_finite}")
         print("Check finished: nothing saved.")
         return
 

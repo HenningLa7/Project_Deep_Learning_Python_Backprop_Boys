@@ -143,8 +143,8 @@ def error_by_group(name, test, ratings, predictions, train_means):
 def probe_vectors(name, texts):
     """Vectors of the made-up answers, made exactly like the answer vectors of that encoder."""
     if name == "bert_base_mean":
-        preprocessor = keras_hub.models.BertTextClassifierPreprocessor.from_preset(BERT_PRESET,
-                                                                                    sequence_length=MAX_TOKENS)
+        preprocessor = keras_hub.models.BertTextClassifierPreprocessor.from_preset(
+            BERT_PRESET, sequence_length=MAX_TOKENS)
         backbone = keras_hub.models.BertBackbone.from_preset(BERT_PRESET)
         return embed_answers(texts, preprocessor, backbone, name)[1]  # [1] = the mean vectors
     preset = SENTENCE_MODELS[name.removesuffix("_full")]
@@ -158,7 +158,8 @@ def probe_vectors(name, texts):
 # =====================================================================================================
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="load everything and embed the made-up answers; fit nothing")
+    parser.add_argument("--check", action="store_true",
+                        help="load everything and embed the made-up answers; fit nothing")
     args = parser.parse_args()
 
     data = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
