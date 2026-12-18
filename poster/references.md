@@ -1,6 +1,6 @@
 # References
 
-**Do machines see what experts see? Predicting HEXACO personality traits from asynchronous job interview answers**
+**Can language models judge personality like experts? Predicting HEXACO personality traits from asynchronous job interview transcripts**
 Danielius Rimas, Robin Lux, Henning Lang · Deep Learning in Python, University of Amsterdam · December 2026
 
 ## Literature

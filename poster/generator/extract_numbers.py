@@ -2,7 +2,8 @@
 
 Reads only aggregate results files of the repository:
 - replication/results/<run>_history.csv and <run>_scores.csv for the learning curve (step 1) and the validation MSE of
-  the fine-tuning runs (step 2): R04 (all 12 encoder layers trained), R37 (lower 8 frozen, 20 epochs), R06 (only the
+  the fine-tuning runs (step 2): R04 (all 12 encoder layers trained), R37 (lower 8 frozen, 20 epochs; plus two
+  seeds of 10 epochs, EXTRA_SEED_RUNS), R06 (only the
   top layer trained); run names and dates as in replication/training_documentation.md
 - frozen_encoders/results/<model>_<target>_final_scores.csv for the test results (frozen BERT-base with mean pooling,
   all-mpnet-base-v2, SurveyBot3000; observer ratings and self-reports)
@@ -25,23 +26,30 @@ OUT = Path(__file__).resolve().parent / "poster_numbers.json"
 
 # Fine-tuning runs: label in training_documentation.md -> start time of the run (prefix of its results files)
 RUNS = {"R04": "2026-12-03_1256", "R37": "2026-12-13_1810", "R06": "2026-12-08_1343"}
+# Seeds added later with --first-seed. They count for the validation MSE (step 2), not for the learning curve, because
+# they ran for 10 epochs instead of 20.
+EXTRA_SEED_RUNS = {"R37": ["2026-12-15_2311", "2026-12-16_1111"]}
 # Frozen encoders shown on the poster (file name prefixes in frozen_encoders/results)
 MODELS = ["bert_base_mean", "mpnet_full", "surveybot_full"]
 
 
-def run_numbers(run):
-    """Mean training and validation MSE per epoch (over seeds and the 4 traits) and the best validation MSE per seed."""
+def run_numbers(run, extra_runs):
+    """Mean training and validation MSE per epoch (over seeds and the 4 traits) and the best validation MSE per seed.
+
+    extra_runs: later runs of the same model with other seeds; only their best validation MSE is added.
+    """
     history = pd.read_csv(RESULTS_REPLICATION / f"{run}_history.csv")
     scores = pd.read_csv(RESULTS_REPLICATION / f"{run}_scores.csv")
     history = history[history["seed"].isin(scores["seed"])]  # only seeds that finished
     # The loss columns are summed over the 4 trait heads, so divide by 4 to get the mean MSE per trait.
     by_epoch = history.groupby("epoch")[["loss", "val_loss"]].mean() / 4
+    all_scores = pd.concat([scores] + [pd.read_csv(RESULTS_REPLICATION / f"{extra}_scores.csv") for extra in extra_runs])
     return {
         "train": by_epoch["loss"].round(4).tolist(),
         "val": by_epoch["val_loss"].round(4).tolist(),
-        "seeds": int(scores["seed"].nunique()),
-        "val_best_mean": round(float(scores["val_mean"].mean()), 4),
-        "val_best_seeds": scores["val_mean"].round(4).tolist(),
+        "seeds": int(all_scores["seed"].nunique()),
+        "val_best_mean": round(float(all_scores["val_mean"].mean()), 4),
+        "val_best_seeds": all_scores["val_mean"].round(4).tolist(),
     }
 
 
@@ -65,7 +73,7 @@ def test_r_ci(model, target):
 
 
 def main():
-    curves = {label: run_numbers(run) for label, run in RUNS.items()}
+    curves = {label: run_numbers(run, EXTRA_SEED_RUNS.get(label, [])) for label, run in RUNS.items()}
     results = {f"{model}_{target}": test_numbers(model, target) for model in MODELS for target in ["observer", "self"]}
     for model in MODELS:
         for target in ["observer", "self"]:
