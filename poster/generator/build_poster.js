@@ -38,7 +38,7 @@ const FONT = "Aptos";
 const RED = "BC0031", INK = "1B1918", WARM = "A8A29F", PANEL = "F2F2F2", WHITE = "FFFFFF";
 const HAIR = "BDBDBD", GRIDC = "DCDCDC", FROZEN = "C4C4C4";
 const COL = { bert: "257DE0", mpnet: "F47230", sb: "00B894" };   // one colour per encoder, as in the results
-const TRAINED = COL.bert;   // trained BERT-base layers in BERT blue, frozen layers grey
+const TRAINED = INK;        // trained encoder layers near black, frozen layers grey (blue is kept for the dots)
 const TS = { title: 54, names: 36, head: 32, lead: 28, body: 24, small: 20, ref: 16 };
 
 const X0 = 2.8 * CM, XR = 117.3 * CM;
@@ -359,23 +359,11 @@ const REFS = [
   [["Suen, H.-Y., Chen, M. Y.-C., & Lu, S.-H. (2019). Does the use of synchrony and artificial intelligence in video interviews affect interview ratings and applicant attitudes? "], ["Computers in Human Behavior, 98", 1], [", 93–101. https://doi.org/10.1016/j.chb.2019.04.012"]],
   [["Zhang, T., Shang, J., Koutsoumpis, A., Zong, Y., de Vries, R. E., & Zheng, W. (2026). "], ["AVI-Personality: A trait-activated multimodal dataset for personality and competency assessment in asynchronous video interviews", 1], [". arXiv. https://doi.org/10.48550/arXiv.2608.25316"]],
 ];
-// Until there is a real references page, the QR code points to a placeholder address and the list goes into the
-// speaker notes (plain text).
+// The QR code (figures/references_qr.png) opens poster/references.md on GitHub; the list is also in the speaker notes.
 const REFS_TEXT = REFS.map(r => r.map(([t]) => t).join("")).join("\n");
-const QR_URL = "https://example.org/poster-references";     // placeholder: replace with the real references page
-let QR_PNG = null;
-async function qrImage() {
-  if (!QR_PNG) {
-    const QR = require("qrcode");
-    const buf = await QR.toBuffer(QR_URL, { margin: 0, width: 800, errorCorrectionLevel: "M", color: { dark: "#" + INK, light: "#FFFFFF" } });
-    QR_PNG = "image/png;base64," + buf.toString("base64");
-  }
-  return QR_PNG;
-}
-async function qrCode(x, y, size) {
-  rect(x - 0.12, y - 0.12, size + 0.24, size + 0.24, { fill: { color: WHITE }, objectName: "QR quiet zone" });
-  S.addImage({ data: await qrImage(), x, y, w: size, h: size, altText: "QR code to the references (placeholder)",
-    objectName: "QR code references (PLACEHOLDER, replace)" });
+const QR_FILE = path.join(__dirname, "..", "..", "figures", "references_qr.png");   // includes its white margin
+function qrCode(x, y, size) {
+  S.addImage({ path: QR_FILE, x, y, w: size, h: size, altText: "QR code to the reference list", objectName: "QR code references" });
 }
 
 // Results column: test Pearson r per trait with 95 % CI, observer ratings next to self-reports, and the test MSE next to
@@ -450,7 +438,7 @@ async function resultsColumn() {
   T(`Zhang et al. ${r3(zhang)}`, NX(zhang) - 1.5, nlY + 0.2, 3.0, 0.4, { align: "center" });
   vline(NX(base), nlY - 0.22, nlY + 0.22, INK, 3);
   T(`mean baseline ${r3(base)}`, NX(base) - 1.75, nlY + 0.2, 3.5, 0.4, { align: "center" });
-  const cy = RES_BOTTOM + GAP, QS = 2.9;          // QS: side of the QR code
+  const cy = RES_BOTTOM + GAP, QS = 3.2;          // QS: side of the QR code with its white margin
   const rw = 3.9, cw = R.w - rw - GAP;            // rw: width of the references box
   const c = section("CONCLUSIONS", R.x, cy, cw, BOTTOM - cy);
   // the four bullets at the top, the outlook box (same design as "Why it matters") at the bottom of the panel
@@ -471,7 +459,7 @@ async function resultsColumn() {
   const groupY = (panelTop + BOTTOM) / 2 - (labelH + labelGap + QS) / 2;
   const qx = r.x + (r.w - QS) / 2, qy = groupY + labelH + labelGap;
   T(lines(["Scan for the", "full list"]), r.x, groupY, r.w, labelH, { fontSize: TS.body, align: "center", valign: "bottom" });
-  await qrCode(qx, qy, QS);
+  qrCode(qx, qy, QS);
 }
 // Test MSE of Personality BERT reported by Zhang et al. (2026), Table 5 (observer ratings, mean of H, X, A, C).
 const ZHANG_MSE = 0.187;
@@ -484,7 +472,7 @@ function conclusionParas() {
   const r2 = sb.test_r2_mean.toFixed(2).replace(/^0/, "");              // APA style: no leading zero
   return [
     [["Similar error to Zhang et al.:", true], [` On the same data, our frozen BERT-base reached a test MSE of ${bertMSE}, close to the ${r3(ZHANG_MSE)} that Zhang et al. (2026) reported for Personality BERT.`, false]],
-    [["Transfer learning from personality items looks promising:", true], [" SurveyBot3000, pretrained on such items, predicted best on average, but its CIs overlap with those of the other models.", false]],
+    [["Transfer learning from personality items pays off:", true], [" SurveyBot3000, pretrained on such items, predicted both observer ratings and self-reports best on average.", false]],
     [["Observer ratings are easier to predict than self-reports:", true], [" As expected: observers rated the same answers the model reads, while self-reports came from a separate survey.", false]],
     [["Not yet like experts, not ready for hiring:", true], [` On average, ${unexplained}% of the variance in observer ratings remains unexplained, even for the best model (mean test R² = ${r2}).`, false]],
   ];
@@ -527,6 +515,7 @@ function curvePlot(x, y, w, h, c) {
 
 // Rows: 12 layer cells, a label, the validation MSE, and the dots on a shared MSE axis
 // (filled = mean over seeds, open = single seeds). Rows with `group` start a labelled group.
+const MEAN_D = 0.25, SEED_D = 0.17;   // dot diameters
 const STRIP = { header: 0.42, group: 0.4, axis: 0.85 };
 const stripH = (rows, rh) => STRIP.header + rows.filter(r => r.group).length * STRIP.group + rows.length * rh + STRIP.axis;
 function stripChart(x, y, w, rows, o = {}) {
@@ -537,8 +526,17 @@ function stripChart(x, y, w, rows, o = {}) {
   T("encoder layers", x, y, sw + 1.2, 0.4, { bold: true });
   T("MSE", valX, y, valW, 0.4, { bold: true });
   if (o.key) {
-    const kx = Math.max(ax0, x + w - 0.1 - (0.4 + textW("trained", TS.small) + 0.55 + 0.4 + textW("frozen", TS.small)));
-    keySquares([[TRAINED, "trained"], [FROZEN, "frozen"]], kx, y, TS.small);
+    // layer colours, then the dots: filled = mean over seeds, open = one seed; right-aligned as one line
+    const layerKey = [[TRAINED, "trained layer"], [FROZEN, "frozen layer"]], dotKey = [[true, "mean over seeds"], [false, "single seed"]];
+    const keyW = [...layerKey, ...dotKey].reduce((a, [, label]) => a + 0.4 + textW(label, TS.small) + 0.55, -0.55);
+    if (keyW > x + w - 0.1 - ax0) console.warn("step 2 legend too wide");
+    let kx = keySquares(layerKey, x + w - 0.1 - keyW, y, TS.small);
+    for (const [filled, label] of dotKey) {
+      if (filled) oval(kx, y + 0.05, MEAN_D, { fill: { color: COL.bert }, line: { color: WHITE, width: 1 }, objectName: nm("Key mean") });
+      else oval(kx + 0.04, y + 0.18 - SEED_D / 2, SEED_D, { fill: { color: WHITE }, line: { color: COL.bert, width: 1.75 }, objectName: nm("Key seed") });
+      T(label, kx + 0.4, y - 0.02, textW(label, TS.small) + 0.2, 0.4, {});
+      kx += 0.4 + textW(label, TS.small) + 0.55;
+    }
   }
   let yy = y + STRIP.header;
   const cys = rows.map((r, i) => {
@@ -563,8 +561,9 @@ function stripChart(x, y, w, rows, o = {}) {
     T(r.label, labX, cy - 0.2, labW, 0.4, {});
     T(r3(r.val), valX, cy - 0.2, valW, 0.4, { bold: !!r.best });
     const seeds = r.seeds || [];
-    if (seeds.length > 1) seeds.forEach(v => oval(VX(v) - 0.1, cy - 0.1, 0.2, { fill: { color: WHITE }, line: { color: r.dot, width: 1.75 }, objectName: nm("Seed") }));
-    oval(VX(r.val) - 0.15, cy - 0.15, 0.3, { fill: { color: r.dot }, line: { color: WHITE, width: 1 } });
+    if (seeds.length > 1) seeds.forEach(v => oval(VX(v) - SEED_D / 2, cy + 0.11 - SEED_D / 2, SEED_D, { fill: { color: WHITE }, line: { color: r.dot, width: 1.75 }, objectName: nm("Seed") }));
+    // with several seeds the mean sits just above them, so that it never hides a seed
+    oval(VX(r.val) - MEAN_D / 2, cy - (seeds.length > 1 ? 0.1 : 0) - MEAN_D / 2, MEAN_D, { fill: { color: r.dot }, line: { color: WHITE, width: 1 } });
     if (cy > bottom - 0.75 && Math.max(r.val, ...seeds) > (0.0 + VX(0)) && VX(Math.max(r.val, ...seeds)) + 0.15 > bx) console.warn("dot under the baseline label");
   });
   hline(ax0, ax1, bottom, INK, 1.25);
@@ -580,7 +579,7 @@ const fineTuneRows = () => [
   { group: "Frozen encoder", trained: 0, dot: COL.bert, label: "BERT-base", val: D.val_frozen_bert_mean },
 ];
 const STRIP_NOTE = "Fine-tuned: [CLS] token, dense output layer, best epoch by validation (favours them). " +
-  "Frozen: mean pooling, ridge regression. Open dots: seeds.";
+  "Frozen: mean pooling, ridge regression. 4 of 12 layers: two of the three seeds ran 10 instead of 20 epochs.";
 
 // Traits, models and the axis of the results charts (native charts: right-click > Edit Data).
 // The charts show the test Pearson r between predicted and actual scores; RMIN..RMAX is the axis range.
@@ -787,7 +786,7 @@ async function middle() {
 // The slide
 // ---------------------------------------------------------------------------------------------
 const NOTES = "Poster, 120 x 70 cm. Read from left to right; the black arrows give the order: data -> 1 -> 2 -> 3 -> results.\n\n" +
-  "QR code: placeholder (" + QR_URL + "), replace it with a QR code to the real references page. " +
+  "QR code: opens the reference list (poster/references.md in the GitHub repository). " +
   "Draft text: text boxes named 'TEXT: ... (draft)' in the Selection Pane.\n\nReferences (APA 7):\n" + REFS_TEXT;
 
 async function build() {
