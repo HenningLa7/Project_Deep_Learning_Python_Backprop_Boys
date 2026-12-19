@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, …) and for the humans working with them
 in this repository. Every agent reads this file at the start of a session and follows it.
 
-**Last reviewed:** 2026-12-18
+**Last reviewed:** 2026-12-19
 
 ## Keep this file current
 
