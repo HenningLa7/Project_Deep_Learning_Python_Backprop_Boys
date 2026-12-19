@@ -4,10 +4,10 @@ It only reads aggregate results files (no training, no participant data) and wri
     figures/overview_comparison_all_runs.svg   mean MSE of every observer-rating model we tried
     figures/model_architecture.svg             the model: frozen BERT, mean pooling, one ridge head per trait
 
-Model comparison: one row per model. Filled dot = validation MSE (64 participants); for fine-tuned runs it is the average over
-seeds, with a line for +/- 1 SD over seeds. Open ring = test MSE (130 participants), only for the four models that
-were scored on the test set (R29-R36). Vertical lines: mean baseline (validation and test) and Zhang et al.'s
-Personality BERT (test). Lower is better.
+Model comparison: one row per model. Filled dot = validation MSE (64 participants); for fine-tuned runs it is the
+average over seeds, with a line for +/- 1 SD over seeds. Open ring = test MSE (130 participants), only for the four
+models that were scored on the test set (R29-R36). Vertical lines: mean baseline (validation and test) and Zhang et
+al.'s Personality BERT (test). Lower is better.
 
 Run (seconds, needs matplotlib):
     python figures/figure_script.py

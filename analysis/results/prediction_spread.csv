@@ -1,0 +1,13 @@
+encoder,trait,sd_rating,sd_prediction
+bert_base_mean,H,0.4455,0.1976
+bert_base_mean,X,0.5391,0.2148
+bert_base_mean,A,0.4521,0.2263
+bert_base_mean,C,0.456,0.1605
+mpnet_full,H,0.4455,0.2092
+mpnet_full,X,0.5391,0.2432
+mpnet_full,A,0.4521,0.1826
+mpnet_full,C,0.456,0.2348
+surveybot_full,H,0.4455,0.2276
+surveybot_full,X,0.5391,0.2608
+surveybot_full,A,0.4521,0.2373
+surveybot_full,C,0.456,0.2237

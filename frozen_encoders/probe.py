@@ -57,21 +57,25 @@ FOLD_SEED = 0        # fixed, so the folds (and the chosen alphas) are the same 
 def fit_ridge(x, y, alpha):
     """Fit a ridge regression of y on x and return what is needed to predict.
 
-    The columns of x are standardised first (mean 0, SD 1, computed on these rows only), so the penalty treats
-    every dimension the same; some BERT dimensions have much larger values than others.
-    The intercept is the mean of y and is not penalised, so a very large alpha predicts the mean of y.
+    The columns of x are standardised first (mean 0, SD 1, computed on these
+    rows only), so the penalty treats every dimension the same; some BERT
+    dimensions have much larger values than others. The intercept is the mean
+    of y and is not penalised, so a very large alpha predicts the mean of y.
     """
     x_mean = x.mean(axis=0)
     x_sd = x.std(axis=0)
-    x_sd[x_sd == 0] = 1.0  # a constant column stays 0 instead of dividing by 0
+    x_sd[x_sd == 0] = 1.0  # a constant column stays 0, no division by 0
     z = (x - x_mean) / x_sd
     y_mean = y.mean()
 
     # Ridge solution: weights = (ZᵀZ + alpha·I)⁻¹ · Zᵀ(y - mean of y).
-    # In words: the least-squares weights, pulled towards 0 the more, the larger alpha is.
+    # In words: the least-squares weights, pulled towards 0 the more,
+    # the larger alpha is.
     n_features = z.shape[1]
-    weights = np.linalg.solve(z.T @ z + alpha * np.eye(n_features), z.T @ (y - y_mean))
-    return {"x_mean": x_mean, "x_sd": x_sd, "weights": weights, "intercept": y_mean}
+    penalised_zz = z.T @ z + alpha * np.eye(n_features)
+    weights = np.linalg.solve(penalised_zz, z.T @ (y - y_mean))
+    return {"x_mean": x_mean, "x_sd": x_sd, "weights": weights,
+            "intercept": y_mean}
 
 
 def predict_ridge(model, x):

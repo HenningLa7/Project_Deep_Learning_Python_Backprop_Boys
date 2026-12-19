@@ -1,0 +1,13 @@
+encoder,pair_type,mean_cosine,n_pairs
+bert_base_mean,other trait,0.6325,24000
+bert_base_mean,"same facet, opposite keying",0.6675,514
+bert_base_mean,"same facet, same keying",0.6852,566
+bert_base_mean,"same trait, other facet",0.6459,3600
+mpnet_full,other trait,0.2244,24000
+mpnet_full,"same facet, opposite keying",0.3345,514
+mpnet_full,"same facet, same keying",0.4071,566
+mpnet_full,"same trait, other facet",0.2673,3600
+surveybot_full,other trait,0.0242,24000
+surveybot_full,"same facet, opposite keying",-0.2111,514
+surveybot_full,"same facet, same keying",0.3298,566
+surveybot_full,"same trait, other facet",0.0368,3600

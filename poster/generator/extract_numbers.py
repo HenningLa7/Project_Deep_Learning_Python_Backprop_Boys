@@ -43,7 +43,8 @@ def run_numbers(run, extra_runs):
     history = history[history["seed"].isin(scores["seed"])]  # only seeds that finished
     # The loss columns are summed over the 4 trait heads, so divide by 4 to get the mean MSE per trait.
     by_epoch = history.groupby("epoch")[["loss", "val_loss"]].mean() / 4
-    all_scores = pd.concat([scores] + [pd.read_csv(RESULTS_REPLICATION / f"{extra}_scores.csv") for extra in extra_runs])
+    extra_scores = [pd.read_csv(RESULTS_REPLICATION / f"{extra}_scores.csv") for extra in extra_runs]
+    all_scores = pd.concat([scores] + extra_scores)
     return {
         "train": by_epoch["loss"].round(4).tolist(),
         "val": by_epoch["val_loss"].round(4).tolist(),
@@ -69,7 +70,8 @@ def test_r_ci(model, target):
     """
     ci = pd.read_csv(TEST_CI)
     rows = ci[(ci["model"] == model) & (ci["target"] == target)].set_index("trait")
-    return {trait: [float(rows.loc[trait, "r_low"]), float(rows.loc[trait, "r_high"])] for trait in ["H", "X", "A", "C", "mean"]}
+    traits = ["H", "X", "A", "C", "mean"]
+    return {trait: [float(rows.loc[trait, "r_low"]), float(rows.loc[trait, "r_high"])] for trait in traits}
 
 
 def main():

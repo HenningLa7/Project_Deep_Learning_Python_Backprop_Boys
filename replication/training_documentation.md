@@ -25,6 +25,8 @@ the baseline's too. Compare self-report runs with observer runs on r and R², ne
 
 | Run | Date | Model | Command | Seeds × epochs | Time | Val MSE mean | Val H / X / A / C | Status |
 |---|---|---|---|---|---|---|---|---|
+| R42 | 2026-12-16 | Personality BERT, lower 8 layers + embeddings frozen, extra seed 2 for R37 | `--first-seed 2 --seeds 1 --epochs 10 --frozen-layers 8` | 1 × 10 | 183 min | 0.169 (seed 2) | 0.145 / 0.172 / 0.185 / 0.174 | done (logged on 2026-12-18 from the results files) |
+| R41 | 2026-12-15 | Personality BERT, lower 8 layers + embeddings frozen, extra seed 1 for R37 | `--first-seed 1 --seeds 1 --epochs 10 --frozen-layers 8` | 1 × 10 | 181 min | 0.173 (seed 1) | 0.172 / 0.181 / 0.173 / 0.166 | done (logged on 2026-12-18 from the results files) |
 | R40 | 2026-12-15 | 95 % bootstrap CIs of the final test scores (R29–R36, R38–R39; the same models refitted, no new test evaluation) | `frozen_encoders/test_ci.py` | – (10,000 bootstrap samples) | 79 s | – (test CIs, see R40) | – | done |
 | R39 | 2026-12-13 | **Final test:** Lunaria construct vector (2,560) + ridge, **self-reports** (as R27) | `frozen_encoders/probe.py lunaria_construct --target self --final` | – (no seeds, no epochs) | seconds | **test 0.439** (self; val 0.332; test baseline 0.478) | test 0.404 / 0.630 / 0.437 / 0.286 | done (logged on 2026-12-15 from the results file) |
 | R38 | 2026-12-13 | **Final test:** Lunaria construct vector (2,560) + ridge (as R23) | `frozen_encoders/probe.py lunaria_construct --final` | – (no seeds, no epochs) | seconds | **test 0.166** (val 0.150; test baseline 0.232) | test 0.177 / 0.204 / 0.164 / 0.120 | done (logged on 2026-12-15 from the results file) |
@@ -227,6 +229,25 @@ Template:
 ```
 
 ## Runs
+
+### R41–R42: two extra seeds for the 8-frozen-layer model, 2026-12-15 and 2026-12-16
+
+- **Why:** R37 (8 of 12 encoder layers frozen) had one seed; the other fine-tuned variants had three or four.
+- **Branch / commit:** `extra-seeds-4of12` (merged); new option `--first-seed`, so the extra runs use seeds 1 and
+  2 instead of repeating seed 0.
+- **Command (from the results files):** `python replication/replication_script.py --first-seed 1 --seeds 1
+  --epochs 10 --frozen-layers 8` (R41) and the same with `--first-seed 2` (R42).
+- **Changed vs. R37:** 10 instead of 20 epochs (to save time; R37's best epoch was 13, R05's 9).
+- **Machine / time:** CPU only; 181 and 183 min.
+- **Validation MSE:** R41 0.173 (H / X / A / C 0.172 / 0.181 / 0.173 / 0.166, best epoch 10), R42 0.169
+  (0.145 / 0.172 / 0.185 / 0.174, best epoch 9). Mean of R37, R41 and R42: **0.169**. Mean r 0.457 and 0.493,
+  mean R² 0.196 and 0.214.
+- **Results files:** `replication/results/2026-12-15_2311_*` and `2026-12-16_1111_*`.
+- **What we learned:** the three seeds lie within 0.007 of each other, so R37's single seed was representative.
+  With 8 layers frozen the model is as good as with 0 or 11 frozen (R04 0.174, R06 0.176) and as frozen BERT
+  with a ridge head (R08 0.171): conclusion 8 holds. Both seeds still had their best epoch at or near the last
+  one, so 10 epochs were slightly too few for them.
+- **Status:** done.
 
 ### R40: 95 % bootstrap CIs of the final test scores, 2026-12-15
 
